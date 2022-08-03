@@ -14,3 +14,7 @@ mhm
 
 # Enjoy life
 its pretty unfair most the time tho
+
+# other notes
+I use anaconda prompt and go in to my directory and run the myvirt\Scripts\activate.bat then I can make changes or whatever
+but then since I did my eb stuff (eb init didn't work, but eb create did, created new eb environment called ...GIT) and now I can eb deploy probably
