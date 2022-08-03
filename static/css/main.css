@@ -1,0 +1,283 @@
+* {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Source Sans Pro', sans-serif;
+    font-size: 75%;
+    color: #000;
+    background: #407189;
+    margin: 0;
+}
+
+#container {
+    margin: 2em auto;
+    width: 740px;
+    padding: 2em 4em;
+    background: #dce6f7;
+}
+
+p, li {
+    font-size: 1.4em;
+}
+
+p.credit {
+	font-size: 0.9em;
+}
+
+img {
+	display: block;
+	margin: auto;
+	max-width: 100%;
+}
+
+/* links */
+
+a {
+    color: #1484bc;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #407189;
+    text-decoration: underline;
+}
+
+a.inline {
+  color: var(--body-color);
+  text-decoration: underline;
+}
+
+a.inline:hover {
+  color: #ad8f2d;
+  text-decoration: underline;
+}
+
+
+/* media queries */
+
+@media (min-width: 544px) {
+  body {
+    font-size: 85%;
+  }
+}
+
+@media (min-width: 768px) {
+  body {
+    font-size: 95%;
+  }
+}
+
+@media (min-width: 992px) {
+  body {
+    font-size: 100%;
+  }
+}
+
+@media (min-width: 1200px) {
+  body {
+    font-size: 105%;
+  }
+}
+
+@media (max-width: 1000px) {
+    body {
+        background: #407189;
+    }
+    #container {
+        margin: 0;
+        width: 100%;
+        padding: 1em;
+    }
+}
+
+/* start code from https://codepen.io/NamiqNamaz/pen/QZYyEq */
+
+/*NAVIGATION*/
+
+nav {
+  background: #16222A;
+  background: -webkit-linear-gradient(59deg, #3A6073, #16222A);
+  background: linear-gradient(59deg, #3A6073, #16222A);
+  color: white;
+}
+
+nav a {
+  color: #fff;
+  font-size: 25px;
+  transition-duration: 0.2s;
+}
+
+nav a:hover {
+  color: #FA944B;
+  text-decoration: none;
+}
+
+.copy {
+  font-size: 12px;
+  padding: 10px;
+  border-top: 1px solid #FFFFFF;
+}
+
+.nav-middle {
+  padding-top: 2em;
+  color: white;
+}
+
+/*FOOTER*/
+
+footer {
+  background: #16222A;
+  background: -webkit-linear-gradient(59deg, #3A6073, #16222A);
+  background: linear-gradient(59deg, #3A6073, #16222A);
+  color: white;
+  margin-top:100px;
+}
+
+footer a {
+  color: #fff;
+  font-size: 14px;
+  transition-duration: 0.2s;
+}
+
+footer a:hover {
+  color: #FA944B;
+  text-decoration: none;
+}
+
+.copy {
+  font-size: 12px;
+  padding: 10px;
+  border-top: 1px solid #FFFFFF;
+}
+
+.footer-middle {
+  padding-top: 2em;
+  color: white;
+}
+
+
+/*SOCİAL İCONS*/
+
+/* footer social icons */
+
+ul.social-network {
+  list-style: none;
+  display: inline;
+  margin-left: 0 !important;
+  padding: 0;
+}
+
+ul.social-network li {
+  display: inline;
+  margin: 0 5px;
+}
+
+
+/* footer social icons */
+
+.social-network a.icoFacebook:hover {
+  background-color: #3B5998;
+}
+
+.social-network a.icoInstagram:hover {
+  background-color: #cd486b;
+}
+
+.social-network a.icoTwitter:hover {
+  background-color: #1DA1F2;
+}
+
+.social-network a.icoTiktok:hover {
+  background-color: #250246;
+}
+
+.social-network a.icoYouTube:hover {
+  background-color: #ce1010;
+}
+
+.social-network a.icoReddit:hover {
+  background-color: #FF4500;
+}
+
+.social-network a.icoTikTok:hover {
+  background-color: #000000;
+}
+
+.social-network a.icoGoogle:hover {
+  background-color: #EA4335;
+}
+
+.social-network a.icoFacebook:hover i,
+.social-network a.icoInstagram:hover i,
+.social-network a.icoTwitter:hover i,
+.social-network a.icoTiktok:hover i,
+.social-network a.icoYouTube:hover i,
+.social-network a.icoReddit:hover i,
+.social-network a.icoTikTok:hover i,
+.social-network a.icoGoogle:hover i {
+  color: #fff;
+}
+
+.social-network a.socialIcon:hover,
+.socialHoverClass {
+  color: #44BCDD;
+}
+
+.social-circle li a {
+  display: inline-block;
+  position: relative;
+  margin: 0 auto 0 auto;
+  -moz-border-radius: 50%;
+  -webkit-border-radius: 50%;
+  border-radius: 50%;
+  text-align: center;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
+
+.social-circle li i {
+  margin: 0;
+  line-height: 30px;
+  text-align: center;
+}
+
+.social-circle li a:hover i,
+.triggeredHover {
+  -moz-transform: rotate(360deg);
+  -webkit-transform: rotate(360deg);
+  -ms--transform: rotate(360deg);
+  transform: rotate(360deg);
+  -webkit-transition: all 0.2s;
+  -moz-transition: all 0.2s;
+  -o-transition: all 0.2s;
+  -ms-transition: all 0.2s;
+  transition: all 0.2s;
+}
+
+.social-circle i {
+  color: #595959;
+  -webkit-transition: all 0.8s;
+  -moz-transition: all 0.8s;
+  -o-transition: all 0.8s;
+  -ms-transition: all 0.8s;
+  transition: all 0.8s;
+}
+
+.social-network a {
+  background-color: rgb(249, 249, 249);
+}
+
+
+.custom-toggler.navbar-toggler {
+  border-color: #ff87af;
+  border-width: 2px;
+}
+/* Setting the stroke to green using rgb values (0, 128, 0) */
+.custom-toggler .navbar-toggler-icon {
+  background-image: url(
+"data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgb(249, 249, 249)' stroke-width='4' stroke-linecap='round' stroke-miterlimit='10' d='M4 8h24M4 16h24M4 24h24'/%3E%3C/svg%3E");
+}

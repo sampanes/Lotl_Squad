@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block body %}
+
+<div class="container">
+<!-- to be filled by the Python script -->
+<div class="row">
+  <div class="col">
+    <h1>{{ the_title }}</h1>
+  </div>
+</div>
+
+<!-- note how items from the "static" folder are linked -->
+
+  <div class="row">
+    <div class="col">
+      <div style="background-color: rgba(255,0,0,0.1);">
+        <img alt="Photo: Melanoid Leucistic Axolotl" class="img-fluid rounded" src="{{ url_for('static', filename='images/tomato_touchup.jpg') }}">
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <p class="credit">Tomato the Leucistic Melanoid: Photo by John</p>
+      
+      <p>Welcome to Lotl Squad!</p>
+      
+      <ul>
+        <!-- note how items from routes in the the Python script are linked -->
+        <li><a href="{{ url_for('care') }}">Axolotl Care</a></li>
+        <li><a href="{{ url_for('shop') }}">Axolotls For Sale</a></li>
+        <li><a href="{{ url_for('rent') }}">Axolotls For Rent</a></li>
+      </ul>
+      
+      <!-- linking to an exact spot on page was found on stackoverflow https://stackoverflow.com/questions/35843675/link-to-a-specific-location-in-a-flask-template -->
+      <p>Axolotls (<em>ambystoma mexicanum</em>) are <a class="inline" href="{{ url_for('glossary', _anchor='neotenic') }}">neotenic</a> salamanders that evolved exclusively in the waters around modern day Mexico City. &nbsp;They are known for their feathery external gills and joyful (though perhaps absent-minded) smile. They have been bred in captivity since at least the late 1800s, and while they are abundant as pets, their numbers in the wild are critically low. The domestic axolotl is notably dissimilar from the ones still found in Lake Xochimilco, having been bred for various novel traits (like their various color patterns, called <a class="inline" href="{{ url_for('glossary', _anchor='morph') }}">morphs</a>) and infused with DNA from jellyfish and sea anemones (that&apos;s how we get GFPs and RFPs).</p>
+      <p>Axolotls are ambush predators and <a class="inline" href="{{ url_for('glossary', _anchor='suction_feeder') }}">suction feeders</a>, perfectly content standing in one spot and looking upwards for something yummy to swallow whole. In the wild, they are opportunistic eaters swallowing pretty much whatever they can fit in their mouth... as pet owners, though, we mitigate the inherent risk by feeding them a nutritious diet and keeping their enclosures clear of things that that can cause <a class="inline" href="{{ url_for('glossary', _anchor='impaction') }}">impaction</a>.</p>
+      <p>They prefer cooler water, between 15&deg; and 18&deg; C (60&deg; and 64&deg; F), but can tolerate colder temperatures. In the wild, their habitat is high in elevation, with a rainy summer season and a cold winter. They used to be plentiful among the <a class="inline" href="{{ url_for('glossary', _anchor='chinampa') }}">chinampas</a> in the Aztec city of Mexico-Tenochtitlan, but human development has reduced their livable area and polluted their water. Introduction of non-native fish (as a means of feeding more people) has also impacted their wild population. In fact, there may only be 1,000 or less axolotls in the wild right now.</p>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
