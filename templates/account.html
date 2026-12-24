@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% block body %}
+<p class="eyebrow">My profile</p>
+<h1>Hi, {{ user.name }}</h1>
+<p>{{ user.email }} · Private profile</p>
+{% if owner %}<p><a class="button" href="/manage">Manage products →</a></p>{% endif %}
+{% if selection %}
+<form method="post" action="/account" class="notice">
+  {{ token() }}<input type="hidden" name="product" value="{{ selection.id }}">
+  Save <strong>{{ selection.name }}</strong> to your favorites?
+  <button name="action" value="save">Save</button> <a href="/account">Cancel</a>
+</form>
+{% endif %}
+<h2>Saved listings</h2>
+{% for item in saved %}
+  <form method="post" action="/account" class="line">
+    {{ token() }}<input type="hidden" name="product" value="{{ item.id }}">
+    <img src="/static/web/{{ item.photo }}.webp" width="86" alt="">
+    <a href="/shop.html#product-{{ item.id }}">{{ item.name }}</a>
+    <span class="tag">{{ statuses[item.status] }}</span>
+    <button class="secondary" name="action" value="remove">Remove</button>
+  </form>
+{% else %}
+  <p>No favorites yet. <a href="/shop.html">Browse the shop →</a></p>
+{% endfor %}
+<h2>Account settings</h2>
+<form method="post" action="/account">
+  {{ token() }}
+  <label>Display name<input required maxlength="48" name="name" value="{{ user.name }}"></label>
+  <button name="action" value="name">Save name</button>
+  <button class="secondary" formnovalidate name="action" value="logout">Sign out</button>
+</form>
+<details><summary>Account details</summary>
+  <p>Google account ID (private) · <code>{{ user.sub }}</code></p>
+  <form method="post" action="/account">
+    {{ token() }}
+    <label>To delete your profile and favorites permanently, type DELETE.
+      <input name="confirm" required pattern="DELETE" autocomplete="off"></label>
+    <button class="danger" name="action" value="delete">Delete profile</button>
+  </form>
+</details>
+{% endblock %}

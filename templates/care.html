@@ -1,6 +1,6 @@
-{% extends 'base.html' %}
+{%extends 'base.html' %}
+{%block body%}
 
-{% block body %}
 
 <div class="container">
 <!-- to be filled by the Python script -->
@@ -14,30 +14,84 @@
 
   <div class="row">
     <div class="col">
-      <div style="background-color: rgba(255,0,0,0.1);">
-        <img alt="Photo: Melanoid Leucistic Axolotl" class="img-fluid rounded" src="{{ url_for('static', filename='images/coyote_eye.jpg') }}">
+      <div class="portrait">
+        <img alt="Photo: Melanoid Leucistic Axolotl" class="img-fluid rounded" src="{{ url_for('static', filename='web/coyote_eye.webp') }}">
       </div>
     </div>
   </div>
   <div class="row">
     <div class="col">
       <p class="credit">Coyote the Melanoid (het copper): Photo by John</p>
-      
-      <p>How to care for your axolotl</p>
-      
-      <ul>
-        <!-- note how items from routes in the the Python script are linked -->
-        <li><a href="{{ url_for('index') }}">Lotl Squad Home</a></li>
-        <li><a href="{{ url_for('shop') }}">Axolotls For Sale</a></li>
-        <li><a href="{{ url_for('rent') }}">Axolotls For Rent</a></li>
-      </ul>
-      
+
       <!-- linking to an exact spot on page was found on stackoverflow https://stackoverflow.com/questions/35843675/link-to-a-specific-location-in-a-flask-template -->
-      <p>Axolotls (<em>ambystoma mexicanum</em>) are <a class="inline" href="{{ url_for('glossary', _anchor='neotenic') }}">neotenic</a> so they stay in the water. Give them water to stay in. Don't give them too little water because they also poop in it and it will get gross and kill them.</p>
-      <p>Axolotls are ambush predators and <a class="inline" href="{{ url_for('glossary', _anchor='suction_feeder') }}">suction feeders</a>, and sometimes they suck at eating lol also they'll eat rocks n stuff which causes <a class="inline" href="{{ url_for('glossary', _anchor='impaction') }}">impaction</a> and death.</p>
-      <p>Please just like don't let them die dude come on it's really not that hard. Get a 40 gallon breeder tank (they are wider and shorter than regular 40g, axolotls like the floor) and a canister filter and a sponge filter and a clip on fan that plugs into your wall to blow on the water, and get a light you want but then also give them a place to hide from it, get a water tester kit, and get wormies, and you're set. Check water params and do water changes regularly.</p>
+      <h2>Discover the Fascinating World of Axolotls!</h2>
+      <h4><em>Salamanders with Unique Traits</em></h4><br>
+      <p>Did you know that the <a class="inline" href="{{ url_for('glossary', _anchor='axolotl') }}">axolotl</a> is a fully aquatic salamander that is native to only two lakes in Mexico? It is often associated with the floating gardens known as <a class="inline" href="{{ url_for('glossary', _anchor='chinampa') }}">chinampas</a>, which were created by the ancient Aztecs in these lakes. Unlike most salamander species, axolotls don't undergo metamorphosis and retain their larval features throughout their lives, a phenomenon known as neoteny (adjective: <a class="inline" href="{{ url_for('glossary', _anchor='neotenic') }}">neotenic</a>). Along with their unique appearance, axolotls have the amazing ability to regenerate limbs and organs, including their heart and certain parts of their brain!</p>
+      <p>Axolotls come in a variety of colors and patterns, which are influenced by various proteins and structures in their skin, see <a class="inline" href="{{ url_for('glossary', _anchor='chromatophore') }}">chromatophores</a>. These variations of their genetic traits result in different <a class="inline" href="{{ url_for('glossary', _anchor='morph') }}">morphs</a>. If you're considering getting an axolotl as a pet, you may end up looking for one that is a specific color (morph). It is important to know that their average lifespan is about 10 years, but some have been known to live up to 15 years or more. On average, adult axolotls grow to be 9-10 inches (23-30 cm) long. This care guide will provide you with the information you need to properly care for these fascinating creatures.
+      </p><br>
+
+      <h2>Tank Size and Water Quality for Axolotls</h2>
+      <h4><em>How to Provide the Perfect Home for Your Aquatic Salamander</em></h4><br>
+      <p>The axolotl may be small, but it requires a large aquarium to live a healthy and happy life. With a heavy bio load and a need for ample floor space, a minimum tank size of 29 gallons (110 liters) per axolotl is recommended, although a 40 gallon breeder tank (about 151 liters) is even better. With their rapid growth and high waste production, maintaining proper <a class="inline" href="{{ url_for('glossary', _anchor='water_quality') }}">water quality</a> is essential for axolotls, and a larger water volume can make water quality easier to maintain through regular partial water changes. When selecting a tank, keep in mind that axolotls prefer longer, wider tanks and may need a lid to prevent accidental jumping. With the right tank and care, you can provide the perfect home for your aquatic salamander friend.
+      </p><br>
+
+      <h2>Food for Thought</h2>
+      <h4><em>Diet of the Mighty Axolotl</em></h4><br>
+      <p>Axolotls are <a class="inline" href="{{ url_for('glossary', _anchor='suction_feeder') }}">suction feeders</a>. Offer a varied, balanced diet appropriate for their size. Common foods include portions of earthworms and suitable axolotl pellets. Ask an amphibian veterinarian for help choosing foods and portions for your animal, and remove uneaten food to protect water quality.</p>
+      <p>Feeder fish like goldfish and minnows are not recommended for regular feeding as they contain thiaminase, which can lead to thiamine deficiency in axolotls when eaten consistently. Additionally, some fish can damage the axolotl's gills and slime coat, and may carry diseases and parasites. Moreover, many fish require warmer water than axolotls, which can be uncomfortable for them to live in.</p>
+      <p>Frozen bloodworms and other foods may be offered as part of a varied diet, but they should not be the whole diet. Live aquatic foods can introduce disease; speak with an amphibian veterinarian before adding live animals or using any medications.</p>
+      <p>Food needs vary with an axolotl's age and size. A veterinarian experienced with amphibians can help you choose an appropriate feeding schedule.
+      </p><br>
+
+      <h2>Creating a Cozy Home</h2>
+      <h4><em>How to Enrich and Decorate Your Axolotl's Tank</em></h4><br>
+      <p>Axolotls are not just any ordinary aquatic pet - they require specific tank setups to ensure their comfort and health. To provide an ideal home for your axolotl, it is essential to consider not only their physical needs but also their mental well-being. Here are some tips on how to enrich and decorate your axolotl's tank.
+      </p>
+
+      <ul class="my-list">
+        <li>Hiding spots: Axolotls are naturally shy creatures and love to have plenty of hiding spots. Adding caves, PVC pipes, and other ornaments will provide them with a sense of security and comfort. It is also recommended to create multiple hiding spots in the tank, so they have options to choose from.</li>
+        <li>Rearrange decorations: Rearranging tank decorations is an excellent way to keep your axolotl entertained and stimulated. You can move around the hiding spots, change the position of plants or add new ornaments to keep them interested.</li>
+        <li>Live plants: Adding live plants to the axolotl tank is an excellent way to create a natural and relaxing environment. However, it is crucial to choose the right plants that can survive in low light and cold water conditions, such as Anubias, Elodea, java fern, java moss, and Marimo algae balls (though marimo balls pose a risk of impaction). Avoid using fertilizers since they can be harmful to your axolotl.</li>
+        <li>Light sensitivity: Axolotls are sensitive to light due to their lack of eyelids. Therefore, it is best to keep the lighting low in the tank. If you do use lighting, choose a low-wattage bulb and only have it on for a few hours a day.</li>
+      </ul>
+
+      <p>By following these tips, you can create a cozy, stimulating, and enriching environment for your axolotl. Remember, a happy and healthy axolotl is a joy to watch and care for.
+      </p><br>
+
+      <h2>Sandy or Bare Bottom</h2>
+      <h4><em>Choosing the Right Flooring</em></h4><br>
+      <p>When it comes to selecting substrate for your axolotl's aquarium, there are a few important factors to consider. As mentioned above, axolotls are <a class="inline" href="{{ url_for('glossary', _anchor='suction_feeder') }}">suction feeders</a>. Therefore the risk of <a class="inline" href="{{ url_for('glossary', _anchor='impaction') }}">impaction</a> is always present, as axolotls have a tendency to ingest loose substrate. Therefore, it's crucial to choose a substrate that poses the least amount of risk for your aquatic pet.</p>
+      <p>A bare bottom is easy to clean, though it can be slippery. Fine aquarium sand is another option for larger axolotls, but sand can still be swallowed; young axolotls are often kept on a bare bottom. Larger rocks must be too large to swallow, secured against movement, and easy to clean around.</p>
+      <p>Regardless of the substrate you choose, be sure to avoid any gravel, small rocks, or decorations that are the same size as or smaller than the axolotl's head. And remember, a little research and planning goes a long way in providing a safe and comfortable habitat for your axolotl.
+      </p><br>
+
+      <h2>The Chemistry</h2>
+      <h4><em>Water Paramaters for Happy Lotls</em></h4><br>
+      <p>Axolotls require a fully cycled aquarium before they can be introduced to the tank. Cycling an aquarium can take 4-8 weeks, so it is recommended to refrain from purchasing your axolotl until after the aquarium is fully cycled. A cycling guide can be followed to understand how to cycle your aquarium through the <a class="inline" href="{{ url_for('glossary', _anchor='nitrogen_cycle') }}">nitrogen cycle.</a></p>
+      <p>Axolotls are messy and produce waste, which can quickly pollute the water. Therefore, weekly water changes are necessary to keep nitrate levels below 20 ppm at all times. It is essential to keep track of water parameters since ammonia spikes are common in axolotl tanks. A water conditioner is necessary when adding new water to the aquarium, and Seachem Prime is often recommended for axolotls as it is safe for them and has additional benefits.</p>
+      <p>It is important to note that aloe vera is an irritant to axolotls and should be avoided.</p>
+      <p>In a cycled aquarium, ammonia and nitrite should each be 0 ppm. Keep nitrate low through regular testing and partial water changes; LafeberVet prefers below 10 ppm. A pH of 7.4–7.6 is preferred. A zero nitrate reading alone does not establish whether a tank is cycled, so interpret it alongside ammonia, nitrite, and your tank's history.</p>
+      <p>In conclusion, maintaining proper water parameters is crucial for the health and well-being of axolotls. Setting up a fully cycled aquarium, performing regular water changes, using appropriate water conditioner, and testing water frequently are necessary steps for ensuring that axolotls are healthy and thrive in their environment.
+      </p><br>
+
+      <h2>The Thermodynamics</h2>
+      <h4><em>Maintaining the Ideal Temperature for Your Axolotl's Tank</em></h4><br>
+      <p>Axolotls are sensitive to water temperature. Aim for cool, stable water: veterinary guidance gives a preferred range of about 60–64°F (16–18°C). Monitor it with an aquarium thermometer and plan reliable cooling for warm weather. If the water becomes too warm or your axolotl seems unwell, contact an amphibian veterinarian.</p>
+      <p>There are several ways to maintain a consistent and comfortable temperature for your axolotl's tank. The use of clip-on fans or aquarium chillers is highly recommended as they provide a reliable and consistent means of cooling the water. While frozen water bottles can be used in emergencies, they are not an efficient way to maintain a consistent temperature. It is important to have a reliable means of keeping the water temperature within the desired range for your axolotl's health.</p>
+      <p>Remember that maintaining the ideal water temperature for your axolotl is crucial to their overall health and well-being, so be sure to monitor the water temperature regularly and take appropriate measures to ensure their comfort.
+      </p><br>
+
+      <h2>Further reading</h2>
+      <p>For more husbandry detail, see <a class="inline" href="https://lafeber.com/vet/basic-information-sheet-axolotl/">LafeberVet's axolotl information sheet</a> and the <a class="inline" href="https://www.rvc.ac.uk/Media/Default/Beaumont%20Sainsbury%20Animal%20Hospital/EXOTICS/Animal%20Care%20Factsheets/Axolotl%20care%20sheet%202024%20jh.pdf">Royal Veterinary College care sheet</a>. An amphibian veterinarian can help with your individual animal.</p>
+
     </div>
   </div>
 </div>
 
-{% endblock %}
+
+
+
+
+
+
+{%endblock%}

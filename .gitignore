@@ -1,6 +1,40 @@
+# Local environments and generated files
+.venv/
+venv/
 myvenv/
+myvirt/
+__pycache__/
+*.py[cod]
+node_modules/
+*.log
 
-# Elastic Beanstalk Files
+# Local configuration, credentials, and databases
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+instance/
+*.sqlite
+*.sqlite3
+*.db
+static/images/image_compression_workflow.md
+# Local photo intermediates. The originals and served WebP files are tracked.
+static/images/baby_*_compressed.png
+
+# Elastic Beanstalk files
 .elasticbeanstalk/*
 !.elasticbeanstalk/*.cfg.yml
 !.elasticbeanstalk/*.global.yml
+
+# SQLite sidecars, private exports and Google client downloads
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+*.sqlite3.*
+client_secret*.json
+*.bak

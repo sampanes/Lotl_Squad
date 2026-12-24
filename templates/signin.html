@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block body %}
+<article class="pad">
+<p class="eyebrow">My profile</p>
+<h1>Save your favorites</h1>
+{% if google_id %}
+  <p>Sign in with Google to create or open your private Lotl Squad profile.</p>
+  <form id="login" method="post" action="/login">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="credential">
+  </form>
+  <div id="g_id_onload" data-client_id="{{ google_id }}" data-callback="lotlSignIn" data-nonce="{{ nonce }}" data-auto_prompt="false"></div>
+  <div class="g_id_signin" data-type="standard" data-size="large" data-shape="pill"></div>
+  <script src="/static/signin.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <p class="small">We keep your Google ID, verified email, display name and saved listings on the Lotl Squad server in Arizona. You can delete your profile here. We never receive your Google password.</p>
+  <p class="small">If the button doesn't load or this page has been open for five minutes, <a href="/account">refresh sign-in</a>.</p>
+{% else %}
+  <p>Profile sign-in is currently unavailable. You can still <a href="/shop.html">browse the shop</a> or <a href="mailto:lotlsquad.official@gmail.com">email us</a>.</p>
+{% endif %}
+</article>
+{% endblock %}

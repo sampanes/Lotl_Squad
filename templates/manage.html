@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block body %}
+<p class="eyebrow">Shop administration</p>
+<h1>Products</h1>
+<a class="button" href="/manage/product">+ Add product</a> <a href="/shop.html">View shop →</a>
+<p class="small">Drafts are private. Before retiring a listing, deactivate its payment link in Stripe too.</p>
+{% for item in items %}
+<div class="line">
+  <img width="88" src="/static/web/{{ item.photo }}.webp" alt="">
+  <a href="/manage/product/{{ item.id }}">{{ item.name }}</a>
+  <span class="tag">{{ statuses[item.status] }}</span>
+  <a href="/manage/product/{{ item.id }}">Edit</a>
+</div>
+{% endfor %}
+{% endblock %}

@@ -6,7 +6,7 @@
 <!-- to be filled by the Python script -->
 <div class="row">
   <div class="col">
-    <h1>{{ the_title }}</h1>
+    <p class="eyebrow">Chandler, Arizona</p><h1>Meet Lotl Squad</h1>
   </div>
 </div>
 
@@ -14,8 +14,8 @@
 
   <div class="row">
     <div class="col">
-      <div style="background-color: rgba(255,0,0,0.1);">
-        <img alt="Photo: Melanoid Leucistic Axolotl" class="img-fluid rounded" src="{{ url_for('static', filename='images/tomato_touchup.jpg') }}">
+      <div class="portrait">
+        <img alt="Photo: Melanoid Leucistic Axolotl" class="img-fluid rounded" src="{{ url_for('static', filename='web/tomato_touchup.webp') }}">
       </div>
     </div>
   </div>
@@ -23,12 +23,12 @@
     <div class="col">
       <p class="credit">Tomato the Leucistic Melanoid: Photo by John</p>
       
-      <p>Welcome to Lotl Squad!</p>
+      <h2>Get to know axolotls</h2>
       
       <ul>
         <!-- note how items from routes in the the Python script are linked -->
         <li><a href="{{ url_for('care') }}">Axolotl Care</a></li>
-        <li><a href="{{ url_for('shop') }}">Axolotls For Sale</a></li>
+        <li><a href="{{ url_for('shop') }}">Shop &amp; Availability</a></li>
         <li><a href="{{ url_for('rent') }}">Axolotls For Rent</a></li>
       </ul>
       
