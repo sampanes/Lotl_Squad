@@ -102,3 +102,73 @@ section { scroll-margin-top: 1em }
   .grid { gap: 1rem }
   body { font-size: 1rem }
 }
+/* Lotl Squad brand */
+:root{--deep:#12373e;--ocean:#0b716a;--foam:#e5eee5;--muted:#50676b;--line:#d9e0d6;--sand:#ffb8bd;--paper:#faf7f0;--pink:#f6dce2}
+body{background:var(--paper);color:var(--deep);font-size:1.025rem}
+header{background:#12373e}
+nav{padding:.9rem 0;gap:1.4rem}
+.brand{font-size:1.5rem;letter-spacing:-.055em}
+.brand img{width:52px;background:#267269;padding:5px;border-radius:50%}
+nav .links{font-weight:700}
+.profile{border-color:#8faeaa}
+main{padding:clamp(2.5rem,5vw,4.8rem) 0 5rem}
+h1,h2,h3{font-weight:850;letter-spacing:-.055em}
+h1{font-size:clamp(2.6rem,6vw,4.8rem)}
+h2{font-size:clamp(1.8rem,3.5vw,2.65rem)}
+.eyebrow{letter-spacing:.14em}
+.button,button{font-weight:750}
+article{border-radius:16px;box-shadow:0 4px 16px #203e3010}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.skip-link{position:absolute;top:0;left:0;transform:translateY(-110%);z-index:10;background:white;padding:12px}
+.skip-link:focus{transform:none}
+main.index{width:100%;max-width:none;padding:0 0 4rem}
+.home-hero{position:relative;isolation:isolate;min-height:clamp(470px,48vw,650px);display:flex;align-items:center;background:#102e35;color:#fdf8ee;overflow:hidden}
+.hero-photo{position:absolute;inset:0 0 0 auto;width:78%;height:100%;object-fit:cover;object-position:35% center;border-radius:0;z-index:-2}
+.home-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#102e35 0%,#102e35f2 23%,#102e35b0 44%,#102e3520 74%,transparent);z-index:-1}
+.hero-inner{width:min(1100px,91%);margin:auto;padding:4rem 0;position:relative}
+.hero-inner h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(3rem,6vw,5.8rem);line-height:.98;letter-spacing:-.055em;max-width:700px}
+.hero-inner .eyebrow{color:#fcb7c3}
+.hero-inner>p:not(.eyebrow){font-size:clamp(1rem,1.5vw,1.2rem);max-width:475px;color:#f7f4ed}
+.hero-inner .button{background:#e0efe3;color:#12373e;border-color:#e0efe3}
+.hero-inner .secondary{background:transparent;border-color:#e0efe3;color:#fff}
+.hero-inner .button:hover{background:#f6dce2;color:#12373e;border-color:#f6dce2}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.hero-credit{position:absolute;bottom:0;right:4.5%;font-size:.75rem;background:#102e35c9;padding:.3rem .7rem;border-radius:5px}
+.home-content{width:min(1100px,91%);margin:auto}
+.home-section{padding:3.5rem 0 0}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:1.2rem;margin-bottom:1.3rem}
+.section-heading h2{margin:0}
+.section-heading>a{font-weight:700;white-space:nowrap}
+.morph-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem}
+.morph-grid .pad{padding:1.3rem}
+.morph-grid h3{margin:0 0 .5rem}
+.care-feature{margin-top:3rem;padding:2rem;background:var(--foam);border-radius:20px;display:grid;grid-template-columns:1fr 1fr;gap:2.2rem;align-items:center}
+.care-feature h2{margin:.4rem 0 1rem}
+.care-feature img{width:100%;height:auto}
+.about-section{max-width:760px}
+.about-section h2{margin-top:0}
+.cover[src$="baby_mel_long_side.webp"]{object-position:left center}
+.page-intro{max-width:800px;margin-bottom:2rem}
+.shop-notice{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;background:#efe7df}
+.shop-notice h2{font-size:1.55rem;margin:0 0 .4rem}
+.shop-notice p{margin:0}
+.shop .tag.archive{background:var(--pink);color:#664452}
+.gallery figure{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.gallery figure img{border-radius:0}
+.gallery figcaption{margin:0;padding:1rem}
+.care h1,.glossary h1{font-family:Georgia,serif;font-weight:500}
+.care h4{margin:.2rem 0;color:var(--muted)}
+@media(max-width:740px){
+  .home-hero{min-height:570px;align-items:end}
+  .hero-photo{width:100%;height:56%;object-position:35% center}
+  .home-hero::after{background:linear-gradient(0deg,#102e35 0%,#102e35 45%,#102e35b0 61%,transparent 90%)}
+  .hero-inner{margin:0 auto;padding:2rem 0 2.5rem}
+  .hero-credit{top:0;bottom:auto;right:4.5%}
+  .hero-inner h1{font-size:clamp(2.8rem,10vw,4rem)}
+  .home-section{padding-top:2.8rem}
+  .morph-grid{grid-template-columns:1fr}
+  .morph-grid .cover{aspect-ratio:2/1}
+  .care-feature{grid-template-columns:1fr;padding:1.4rem;gap:1rem}
+  .section-heading{align-items:start}
+  .shop-notice{align-items:start;flex-direction:column}
+}

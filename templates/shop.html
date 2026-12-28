@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% block body %}
-<p class="eyebrow">Lotl Squad · Chandler, AZ</p>
-<h1>Shop</h1>
-<p>For current availability, <a href="mailto:lotlsquad.official@gmail.com">email us</a>. {% if profiles %}You can save your favorites to your profile.{% endif %}</p>
+<div class="page-intro"><p class="eyebrow">Lotl Squad · Chandler, AZ · Shop</p>
+<h1>Meet your next lotl.</h1>
+<p>For current availability, <a href="mailto:lotlsquad.official@gmail.com">email us</a>. {% if profiles %}You can save your favorites to your profile.{% endif %}</p></div>
 {% if not items | selectattr('status', 'equalto', 'available') | list %}
-  <p class="notice">Nothing is listed for sale right now. <a href="/care.html">Learn how to prepare a tank →</a></p>
+  <div class="notice shop-notice"><div><h2>Currently between listings</h2><p>Explore our photo archive while you prepare for your future axolotl.</p></div><a class="button" href="/care.html">Read the care guide →</a></div>
 {% endif %}
 {% for archive in [false, true] %}
   {% set group = items|selectattr('status', 'equalto', 'archive')|list if archive else items|rejectattr('status', 'equalto', 'archive')|list %}

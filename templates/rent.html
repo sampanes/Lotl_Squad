@@ -1,6 +1,8 @@
 {% extends 'base.html' %}
 {% block body %}
-<h1>Axolotls for rent?</h1>
-<p>lol for rent</p><p>wait</p><p>that's not an awful idea...</p>
-<a href="/shop.html">Back to the shop →</a>
+<p class="eyebrow">Availability</p>
+<h1>Axolotl inquiries</h1>
+<p>For information about available axolotls, contact Lotl Squad or browse our current listings.</p>
+<a class="button" href="{{ url_for('shop') }}">Browse the shop →</a>
+<a class="button secondary" href="mailto:lotlsquad.official@gmail.com">Email us</a>
 {% endblock %}

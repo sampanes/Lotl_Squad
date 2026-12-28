@@ -1,6 +1,6 @@
 # Lotl Squad shop and sign-in
 
-This is the next release candidate. Editing this checkout does not update the
+Editing this checkout does not update the
 public website. The old deployment instructions cover the informational site.
 The shop needs its own environment, persistent database and new server command.
 
@@ -86,6 +86,13 @@ the app, preserve the current data, restore into a fresh path, set the database
 path to that copy and verify the catalog and test login before reopening.
 
 ## Manual release checklist
+
+For an informational launch while account setup is pending, use tunnel mode
+with a fresh production database, an empty Google client ID and empty owner
+and preview-admin settings. The site shows Contact us in the navigation;
+profiles, favorites, product administration and payments remain pending.
+The shop displays archived examples until inventory is published. Complete
+the Google steps below before enabling sign-in for visitors.
 
 - Use a separate production Google web client with the JavaScript origin
   `https://lotlsquad.com`. The new runner redirects www to the bare domain.

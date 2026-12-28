@@ -1,43 +1,35 @@
 {% extends 'base.html' %}
-
+{% block description %}Meet Lotl Squad in Chandler, Arizona. Explore axolotl morphs, authentic photography, availability and practical care guides.{% endblock %}
 {% block body %}
-
-<div class="container">
-<!-- to be filled by the Python script -->
-<div class="row">
-  <div class="col">
-    <p class="eyebrow">Chandler, Arizona</p><h1>Meet Lotl Squad</h1>
+<section class="home-hero">
+  <img class="hero-photo" src="/static/web/tomato_touchup.webp" alt="Tomato, a pale axolotl with feathery pink gills" width="1280" height="636" fetchpriority="high">
+  <div class="hero-inner">
+    <p class="eyebrow">Chandler, Arizona · Axolotls</p>
+    <h1>Small creatures.<br>Big personality.</h1>
+    <p>Meet the wonderfully weird world of axolotls. Explore their beautiful morphs and learn how to give them a happy aquatic home.</p>
+    <div class="actions"><a class="button" href="{{ url_for('shop') }}">Explore the shop →</a><a class="button secondary" href="{{ url_for('care') }}">Learn about care</a></div>
   </div>
-</div>
-
-<!-- note how items from the "static" folder are linked -->
-
-  <div class="row">
-    <div class="col">
-      <div class="portrait">
-        <img alt="Photo: Melanoid Leucistic Axolotl" class="img-fluid rounded" src="{{ url_for('static', filename='web/tomato_touchup.webp') }}">
-      </div>
+  <p class="hero-credit">Tomato · Photo by John</p>
+</section>
+<div class="home-content">
+  <section class="home-section">
+    <div class="section-heading"><div><p class="eyebrow">Meet the squad</p><h2>Find your favorite face.</h2></div><a href="{{ url_for('gallery') }}">Full gallery →</a></div>
+    <div class="grid morph-grid">
+      {% for photo, name, description in [('baby_two_wilds_front','Wild type','Natural mottled patterns and golden tones.'),('baby_mel_long_side','Melanoid','Dark coloration and understated markings.'),('xochitl_eye','Leucistic','Pale coloring and striking feathery gills.')] %}
+      <article><img class="cover" src="/static/web/{{ photo }}.webp" alt="{{ photos[photo] }}" loading="lazy" width="1280" height="640"><div class="pad"><h3>{{ name }}</h3><p>{{ description }}</p></div></article>
+      {% endfor %}
     </div>
-  </div>
-  <div class="row">
-    <div class="col">
-      <p class="credit">Tomato the Leucistic Melanoid: Photo by John</p>
-      
-      <h2>Get to know axolotls</h2>
-      
-      <ul>
-        <!-- note how items from routes in the the Python script are linked -->
-        <li><a href="{{ url_for('care') }}">Axolotl Care</a></li>
-        <li><a href="{{ url_for('shop') }}">Shop &amp; Availability</a></li>
-        <li><a href="{{ url_for('rent') }}">Axolotls For Rent</a></li>
-      </ul>
-      
-      <!-- linking to an exact spot on page was found on stackoverflow https://stackoverflow.com/questions/35843675/link-to-a-specific-location-in-a-flask-template -->
-      <p>Axolotls (<em>ambystoma mexicanum</em>) are <a class="inline" href="{{ url_for('glossary', _anchor='neotenic') }}">neotenic</a> salamanders that evolved exclusively in the waters around modern day Mexico City. &nbsp;They are known for their feathery external gills and joyful (though perhaps absent-minded) smile. They have been bred in captivity since at least the late 1800s, and while they are abundant as pets, their numbers in the wild are critically low. The domestic axolotl is notably dissimilar from the ones still found in Lake Xochimilco, having been bred for various novel traits (like their various color patterns, called <a class="inline" href="{{ url_for('glossary', _anchor='morph') }}">morphs</a>) and infused with DNA from jellyfish and sea anemones (that&apos;s how we get GFPs and RFPs).</p>
-      <p>Axolotls are ambush predators and <a class="inline" href="{{ url_for('glossary', _anchor='suction_feeder') }}">suction feeders</a>, perfectly content standing in one spot and looking upwards for something yummy to swallow whole. In the wild, they are opportunistic eaters swallowing pretty much whatever they can fit in their mouth... as pet owners, though, we mitigate the inherent risk by feeding them a nutritious diet and keeping their enclosures clear of things that that can cause <a class="inline" href="{{ url_for('glossary', _anchor='impaction') }}">impaction</a>.</p>
-      <p>They prefer cooler water, between 15&deg; and 18&deg; C (60&deg; and 64&deg; F), but can tolerate colder temperatures. In the wild, their habitat is high in elevation, with a rainy summer season and a cold winter. They used to be plentiful among the <a class="inline" href="{{ url_for('glossary', _anchor='chinampa') }}">chinampas</a> in the Aztec city of Mexico-Tenochtitlan, but human development has reduced their livable area and polluted their water. Introduction of non-native fish (as a means of feeding more people) has also impacted their wild population. In fact, there may only be 1,000 or less axolotls in the wild right now.</p>
-    </div>
-  </div>
+    <p class="small">Portraits from our photo collection. Visit the shop for current availability.</p>
+  </section>
+  <section class="care-feature home-section">
+    <img src="/static/web/coyote_eye.webp" alt="Coyote, a dark melanoid axolotl" loading="lazy" width="1280" height="640">
+    <div><p class="eyebrow">Care comes first</p><h2>A happy axolotl starts here.</h2><p>From tank setup and cool water to feeding and water quality, our guide can help you prepare a home for these remarkable animals.</p><a class="button" href="{{ url_for('care') }}">Read the care guide →</a></div>
+  </section>
+  <section class="home-section about-section">
+    <p class="eyebrow">Get to know axolotls</p>
+    <h2>Extraordinary little salamanders.</h2>
+    <p>Axolotls (<em>Ambystoma mexicanum</em>) are fully aquatic, <a href="{{ url_for('glossary', _anchor='neotenic') }}">neotenic</a> salamanders native to the waters around Mexico City. Their feathery gills, remarkable regenerative abilities and distinctive smiles make them fascinating animals to observe.</p>
+    <p>Captive axolotls come in many color patterns called <a href="{{ url_for('glossary', _anchor='morph') }}">morphs</a>. Their wild relatives are critically endangered. Explore our <a href="{{ url_for('glossary') }}">glossary</a> to learn more about their biology.</p>
+  </section>
 </div>
-
 {% endblock %}
