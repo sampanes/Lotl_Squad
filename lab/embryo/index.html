@@ -48,7 +48,11 @@ dd{margin:0}
 #carried:empty,#notes:empty{display:none}
 #notes{margin:8px 0 0;padding:0 0 0 16px;font-size:12px;color:var(--muted);line-height:1.35}
 .sources{color:var(--muted);font-size:11.5px;line-height:1.4;margin:22px 0 0;border-top:1px solid var(--line);padding-top:12px}
-#stage{position:relative;min-width:0;min-height:0;background:radial-gradient(120% 90% at 50% 34%,#14475a 0%,#0a2a36 46%,#04121a 100%)}
+#stage{position:relative;overflow:hidden;min-width:0;min-height:0;background:radial-gradient(120% 90% at 50% 34%,#14475a 0%,#0a2a36 46%,#04121a 100%)}
+#stage::before{content:"";position:absolute;inset:-25% -15% 20% -15%;pointer-events:none;mix-blend-mode:screen;filter:blur(22px);background:repeating-linear-gradient(101deg,rgba(150,225,255,0) 0 5%,rgba(150,225,255,.1) 8%,rgba(150,225,255,0) 12% 21%);-webkit-mask-image:linear-gradient(#000 25%,transparent 92%);mask-image:linear-gradient(#000 25%,transparent 92%);animation:rays 16s ease-in-out infinite alternate}
+#stage.blue::before{opacity:.25}
+@keyframes rays{from{transform:translateX(-4%) skewX(-9deg)}to{transform:translateX(4%) skewX(-3deg)}}
+@media (prefers-reduced-motion:reduce){#stage::before{animation:none}}
 #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 80% at 50% 42%,transparent 55%,rgba(1,6,10,.6) 100%)}
 #stage.blue{background:radial-gradient(120% 90% at 50% 34%,#0c1c66 0%,#050b2e 55%,#01030f 100%)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}

@@ -25,6 +25,20 @@ Links can set the starting state, for example `?preset=dirty-lucy&t=0.6&pause=1&
 Presets: `wild`, `lucy`, `dirty-lucy`, `golden`, `white-albino`, `melanoid`, `copper`, `axanthic`, `mac`, `gfp-lucy`.
 Views: `side`, `top`, `close`. `still=1` stops the slow camera sway. `freckles=0..1`, `seed=<n>` and `blue=1` are also read.
 
+### Art
+
+`embryo/assets/` holds the two pieces of art, each stored as a module so the single-file build can carry them.
+
+- **Gills** (`gills.mjs`): the three left gills of the rigged model in `assets/axolotl/`, stalk and feathery filaments, lifted out by `tools/extract_gills.py`. The viewer mirrors them for the other side, sweeps them back and makes them sway.
+- **Pigment cells** (`cells.png`, `cells.mjs`): a sheet of 16 cell shapes drawn by `tools/make_cells.py`. The top of that script describes the layout and what each color channel means.
+
+To use hand-made cell art, replace `cells.png` with a picture in the same layout, then run `python lab/embryo/tools/make_cells.py --encode-only`.
+
+The tools need Python with numpy, scipy and Pillow. Run either one again after changing the model or the cell drawing:
+
+    python lab/embryo/tools/extract_gills.py
+    python lab/embryo/tools/make_cells.py
+
 ### Test it
 
     node --test lab/embryo/plan.test.mjs
@@ -39,3 +53,4 @@ Everything else is an example and is labeled as one on the page:
 - The Lucy freckles dial is illustrative. No modeled locus sets freckle count.
 - Colors are uncalibrated. Copper, hypomelanistic and axanthic shades need reference photos.
 - An axanthic is drawn without bars because whether bars form without yellow pigment is not established here.
+- The gills are the adult model's gills on an embryo-shaped body, and the blood vessels, heartbeat and light effects are decoration.

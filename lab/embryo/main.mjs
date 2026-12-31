@@ -8,6 +8,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { LOCI, referenceGenotype } from "../../genetics/morph-rules.mjs";
+import { CELL_SHEET } from "./assets/cells.mjs";
+import { GILL_PARTS, GILL_RANGE } from "./assets/gills.mjs";
 import {
   IRIDOPHORE, MELANOPHORE, STAGES, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan,
   eyeState, gillState, stageIndex,
@@ -111,6 +113,9 @@ const TISSUE_LIGHT = `
   varying vec2 vSurface;
   vec3 lit(vec3 base) {
     vec3 n = normalize(vNormal);
+    #ifdef THIN
+    if (!gl_FrontFacing) n = -n;
+    #endif
     float wrap = dot(n, uKey) * 0.5 + 0.5;
     float rim = pow(1.0 - max(dot(n, vView), 0.0), 2.6);
     vec3 day = base * (0.34 + 0.78 * wrap * wrap) + vec3(0.5, 0.82, 0.92) * rim * 0.34
@@ -120,22 +125,103 @@ const TISSUE_LIGHT = `
     return mix(day, mix(night, night * 0.25 + glow, uGfp), uBlue);
   }`;
 
+const SKIN_NOISE = `
+  float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+      mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float cloud(vec2 p) {
+    float sum = 0.0, gain = 0.5;
+    for (int i = 0; i < 4; i++) { sum += gain * valueNoise(p); p = p * 2.03 + 17.1; gain *= 0.5; }
+    return sum;
+  }`;
+
 const bodyMaterial = new THREE.ShaderMaterial({
   uniforms: light,
   side: THREE.DoubleSide,
   vertexShader: TISSUE_VERTEX,
-  fragmentShader: `${TISSUE_LIGHT}
+  fragmentShader: `${TISSUE_LIGHT}${SKIN_NOISE}
+  uniform float uTime;
   void main() {
     float s = vSurface.x;
     float around = abs(vSurface.y);
-    vec3 base = vec3(0.94, 0.87, 0.81);
+    vec2 skin = vec2(s * 6.0, vSurface.y * 0.55);
+    vec3 base = vec3(0.95, 0.875, 0.82) * (0.955 + 0.09 * cloud(skin * 13.0));
+    // Yolk seen through the belly, with blood vessels running over it.
     float yolk = smoothstep(1.45, 2.3, around) * smoothstep(0.17, 0.27, s) * (1.0 - smoothstep(0.5, 0.62, s));
-    base = mix(base, vec3(0.97, 0.88, 0.6), yolk);
-    float flank = smoothstep(0.3, 0.55, around) * (1.0 - smoothstep(1.15, 1.6, around))
-      * smoothstep(0.2, 0.26, s) * (1.0 - smoothstep(0.88, 0.98, s));
-    float chevron = fract(s * 46.0 + 0.9 * abs(around - 0.85));
-    base *= 1.0 - 0.09 * smoothstep(0.4, 0.5, abs(chevron - 0.5)) * flank;
+    base = mix(base, vec3(0.985, 0.88, 0.58) * (0.94 + 0.12 * cloud(skin * 5.0)), yolk);
+    float beat = pow(max(sin(uTime * 7.5), 0.0), 5.0);
+    vec2 bend = skin + 0.35 * vec2(cloud(skin * 1.3 + 3.1), cloud(skin * 1.3 + 9.7));
+    float trunk = 1.0 - abs(2.0 * cloud(bend * 1.25) - 1.0);
+    float twig = 1.0 - abs(2.0 * cloud(bend * 3.4 + 21.0) - 1.0);
+    float vessel = smoothstep(0.9, 0.985, trunk) + 0.55 * smoothstep(0.93, 0.99, twig);
+    float bloodArea = max(yolk, 0.3 * smoothstep(1.0, 1.5, around) * smoothstep(0.16, 0.24, s) * (1.0 - smoothstep(0.55, 0.8, s)));
+    base = mix(base, vec3(0.8, 0.2, 0.2), clamp(vessel, 0.0, 1.0) * bloodArea * (0.5 + 0.12 * beat));
+    // The heart, low behind the head.
+    vec2 toHeart = vec2((s - 0.205) * 9.0, around - 2.72);
+    base = mix(base, vec3(0.86, 0.16, 0.2), exp(-dot(toHeart, toHeart) * 9.0) * (0.45 + 0.4 * beat));
+    // Muscle blocks along the flank.
+    float flank = smoothstep(0.3, 0.55, around) * (1.0 - smoothstep(1.2, 1.7, around))
+      * smoothstep(0.2, 0.26, s) * (1.0 - smoothstep(0.9, 0.98, s));
+    float seam = abs(fract(s * 46.0 + 0.9 * abs(around - 0.85)) - 0.5) * 2.0;
+    base *= 1.0 - flank * (0.11 * pow(seam, 7.0) - 0.025 * (1.0 - seam));
+    float mouth = (1.0 - smoothstep(0.0, 0.035, abs(around - (1.72 + 2.6 * s)))) * (1.0 - smoothstep(0.05, 0.085, s));
+    base *= 1.0 - 0.3 * mouth;
     gl_FragColor = vec4(lit(base), 1.0);
+  }`,
+});
+
+/** Drawn over everything: the wet shine of the skin and moving light from the water surface. */
+const coatMaterial = new THREE.ShaderMaterial({
+  uniforms: light,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: `
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vWorld;
+  varying float vUp;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vec4 seen = viewMatrix * world;
+    vWorld = world.xyz;
+    vUp = normalize(mat3(modelMatrix) * normal).y;
+    vNormal = normalize(normalMatrix * normal);
+    vView = normalize(-seen.xyz);
+    gl_Position = projectionMatrix * seen;
+  }`,
+  fragmentShader: `
+  uniform vec3 uKey;
+  uniform float uBlue;
+  uniform float uTime;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  varying vec3 vWorld;
+  varying float vUp;
+  float ripple(vec2 uv, float time) {
+    vec2 p = mod(uv * 6.28318, 6.28318) - 250.0;
+    vec2 i = p;
+    float c = 1.0;
+    for (int n = 0; n < 4; n++) {
+      float t = time * (1.0 - 3.5 / float(n + 1));
+      i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
+      c += 1.0 / length(vec2(p.x / (sin(i.x + t) / 0.005), p.y / (cos(i.y + t) / 0.005)));
+    }
+    c = 1.17 - pow(c / 4.0, 1.4);
+    return pow(abs(c), 8.0);
+  }
+  void main() {
+    vec3 n = normalize(vNormal);
+    float glance = max(dot(n, normalize(uKey + vView)), 0.0);
+    float shine = pow(glance, 110.0) * 0.75 + pow(glance, 14.0) * 0.07;
+    float rim = pow(1.0 - max(dot(n, vView), 0.0), 3.2) * 0.2;
+    float dapple = ripple(vWorld.xz * 0.3, uTime * 0.45) * smoothstep(0.05, 0.85, vUp) * 0.2;
+    vec3 color = vec3(1.0, 0.98, 0.94) * shine + vec3(0.5, 0.85, 0.95) * rim + vec3(0.8, 0.96, 1.0) * dapple;
+    gl_FragColor = vec4(mix(color, color * vec3(0.2, 0.3, 0.7), uBlue), 1.0);
   }`,
 });
 
@@ -183,6 +269,7 @@ function buildBody() {
 
 const finMaterial = new THREE.ShaderMaterial({
   uniforms: light,
+  defines: { THIN: 1 },
   side: THREE.DoubleSide,
   transparent: true,
   depthWrite: false,
@@ -191,7 +278,7 @@ const finMaterial = new THREE.ShaderMaterial({
   void main() {
     float facing = abs(dot(normalize(vNormal), vView));
     float rays = 0.9 + 0.1 * smoothstep(0.35, 0.5, abs(fract(vSurface.x * 90.0) - 0.5));
-    float alpha = mix(0.62, 0.3, facing) * (1.0 - 0.4 * vSurface.y);
+    float alpha = mix(0.6, 0.28, facing) * (1.0 - 0.35 * vSurface.y) * (1.0 - smoothstep(0.78, 1.0, vSurface.y));
     gl_FragColor = vec4(lit(vec3(0.9, 0.9, 0.86) * rays), alpha);
   }`,
 });
@@ -290,36 +377,81 @@ const eyeMaterial = new THREE.ShaderMaterial({
   }`,
 });
 
-const gillUniforms = { ...light, uFlush: { value: 0 } };
-const gillMaterial = new THREE.ShaderMaterial({
-  uniforms: gillUniforms,
-  vertexShader: TISSUE_VERTEX,
-  fragmentShader: `${TISSUE_LIGHT}
-  uniform float uFlush;
-  void main() {
-    gl_FragColor = vec4(lit(mix(vec3(0.93, 0.85, 0.8), vec3(1.0, 0.62, 0.64), uFlush)), 1.0);
-  }`,
+const gillShared = { ...light, uFlush: { value: 0 }, uSprout: { value: 0 } };
+
+/** The real model's gills: a stalk with feathery filaments that sway and flush with blood. */
+function gillMaterial(phase) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...gillShared, uPhase: { value: phase } },
+    defines: { THIN: 1 },
+    side: THREE.DoubleSide,
+    vertexShader: `
+    attribute float fringe;
+    uniform float uTime;
+    uniform float uSprout;
+    uniform float uPhase;
+    varying vec3 vNormal;
+    varying vec3 vView;
+    varying vec2 vSurface;
+    varying float vFringe;
+    void main() {
+      vec3 p = position;
+      p.xz *= mix(1.0, 0.12 + 0.88 * uSprout, step(0.001, fringe));
+      float reach = p.y * p.y;
+      p.x += 0.07 * reach * sin(uTime * 1.5 + p.y * 2.6 + uPhase);
+      p.z += 0.09 * reach * cos(uTime * 1.15 + p.y * 2.1 + uPhase * 1.7);
+      p.xz += fringe * 0.035 * vec2(sin(uTime * 3.1 + p.y * 13.0 + uPhase), cos(uTime * 2.6 + p.y * 11.0 + uPhase));
+      vFringe = fringe;
+      vSurface = vec2(0.0);
+      vec4 seen = modelViewMatrix * vec4(p, 1.0);
+      vNormal = normalize(normalMatrix * normal);
+      vView = normalize(-seen.xyz);
+      gl_Position = projectionMatrix * seen;
+    }`,
+    fragmentShader: `${TISSUE_LIGHT}
+    uniform float uFlush;
+    varying float vFringe;
+    void main() {
+      vec3 pale = vec3(0.95, 0.87, 0.83);
+      vec3 stalk = mix(pale, vec3(1.0, 0.74, 0.73), uFlush);
+      vec3 feather = mix(pale, mix(vec3(0.9, 0.24, 0.32), vec3(1.0, 0.52, 0.52), vFringe * 0.7), uFlush);
+      gl_FragColor = vec4(lit(mix(stalk, feather, step(0.001, vFringe))), 1.0);
+    }`,
+  });
+}
+
+function unpack(text, Type) {
+  return new Type(Uint8Array.from(atob(text), letter => letter.charCodeAt(0)).buffer);
+}
+
+const gillGeometries = GILL_PARTS.map(part => {
+  const packed = unpack(part.positions, Int16Array);
+  const position = new Float32Array(packed.length);
+  for (let i = 0; i < packed.length; i++) position[i] = (packed[i] / 32767) * GILL_RANGE;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("fringe", new THREE.BufferAttribute(Float32Array.from(unpack(part.fringe, Uint8Array), v => v / 255), 1));
+  geometry.setIndex(new THREE.BufferAttribute(unpack(part.indices, Uint16Array), 1));
+  geometry.computeVertexNormals();
+  return geometry;
 });
 
 const embryo = new THREE.Group();
 scene.add(embryo);
-embryo.add(buildBody(), buildFin(true), buildFin(false));
+{
+  const body = buildBody();
+  const coat = new THREE.Mesh(body.geometry, coatMaterial);
+  coat.renderOrder = 5;
+  embryo.add(body, buildFin(true), buildFin(false), coat);
+}
 const crest = buildCrest();
 embryo.add(crest);
 
+const GILL_LENGTH = 0.6;
 const gills = [];
 {
   const point = [0, 0, 0], out = [0, 0, 0];
   const eyeGeometry = new THREE.SphereGeometry(EYE_SPOT.radius, 40, 28);
-  const rod = (radius, length) => {
-    const geometry = new THREE.CapsuleGeometry(radius, length, 6, 12);
-    geometry.translate(0, length / 2, 0);
-    geometry.setAttribute("surface", new THREE.Float32BufferAttribute(
-      new Float32Array(geometry.attributes.position.count * 2), 2));
-    return geometry;
-  };
-  const stalkGeometry = rod(0.034, 0.2);
-  const filamentGeometry = rod(0.011, 0.085);
   for (const side of [1, -1]) {
     bodyFrame(EYE_SPOT.s, EYE_SPOT.phi * side, point, out);
     const eye = new THREE.Mesh(eyeGeometry, eyeMaterial);
@@ -328,127 +460,146 @@ const gills = [];
     eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), outward);
     embryo.add(eye);
     GILL_SPOTS.forEach((spot, order) => {
+      const part = GILL_PARTS[order];
       bodyFrame(spot.s, spot.phi * side, point, out);
-      const gill = new THREE.Group();
-      gill.add(new THREE.Mesh(stalkGeometry, gillMaterial));
-      gill.userData.filaments = [];
-      for (let i = 0; i < 8; i++) {
-        const filament = new THREE.Mesh(filamentGeometry, gillMaterial);
-        filament.position.set(0, 0.05 + i * 0.021, 0);
-        filament.rotation.set(0.5, 0, (i % 2 ? 1 : -1) * (1.25 - i * 0.03));
-        gill.add(filament);
-        gill.userData.filaments.push(filament);
-      }
-      const outwards = new THREE.Vector3(...out);
-      const aim = outwards.clone().multiplyScalar(0.5).add(new THREE.Vector3(0.85, 0.3 - 0.3 * order, 0)).normalize();
-      gill.position.set(...point).addScaledVector(outwards, -0.03);
-      gill.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim);
+      // Start from the pose the gills have on the model, swept back the way a hatchling
+      // carries them. The far side is the mirror image.
+      const axis = new THREE.Vector3(part.axis[0] + 0.9, part.axis[1] - 0.15, part.axis[2] * side).normalize();
+      const hang = new THREE.Vector3(part.hang[0], part.hang[1], part.hang[2] * side);
+      hang.addScaledVector(axis, -hang.dot(axis)).normalize();
+      const third = new THREE.Vector3().crossVectors(hang, axis).multiplyScalar(side);
+      const gill = new THREE.Mesh(gillGeometries[order], gillMaterial(order * 1.9 + (side > 0 ? 0 : 0.8)));
+      gill.matrixAutoUpdate = false;
+      gill.frustumCulled = false;
+      gill.userData = {
+        origin: new THREE.Vector3(...point).addScaledVector(new THREE.Vector3(...out), -0.06),
+        hang, axis, third, length: GILL_LENGTH * part.length,
+      };
       embryo.add(gill);
       gills.push(gill);
     });
   }
 }
 
+/** Soft specks drifting in the water, in three depths of focus. */
+const motes = [];
 {
-  const drift = new Float32Array(360 * 3);
-  for (let i = 0; i < drift.length; i += 3) {
-    drift[i] = (Math.random() - 0.5) * 16;
-    drift[i + 1] = (Math.random() - 0.5) * 8;
-    drift[i + 2] = (Math.random() - 0.5) * 10 - 1.5;
+  const dot = document.createElement("canvas");
+  dot.width = dot.height = 64;
+  const pen = dot.getContext("2d");
+  const glow = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
+  glow.addColorStop(0, "rgba(255,255,255,1)");
+  glow.addColorStop(0.35, "rgba(255,255,255,.5)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  pen.fillStyle = glow;
+  pen.fillRect(0, 0, 64, 64);
+  const sprite = new THREE.CanvasTexture(dot);
+  for (const [count, size, opacity, depth] of [[420, 0.04, 0.5, 0], [70, 0.17, 0.18, -2], [26, 0.62, 0.07, -3.5]]) {
+    const spots = new Float32Array(count * 3);
+    for (let i = 0; i < spots.length; i += 3) {
+      spots[i] = (Math.random() - 0.5) * 18;
+      spots[i + 1] = (Math.random() - 0.5) * 9;
+      spots[i + 2] = (Math.random() - 0.5) * 9 + depth;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(spots, 3));
+    const specks = new THREE.Points(geometry, new THREE.PointsMaterial({
+      map: sprite, color: 0xcdeeee, size, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    specks.userData.speed = 0.006 + size * 0.02;
+    scene.add(specks);
+    motes.push(specks);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(drift, 3));
-  const snow = new THREE.Points(geometry, new THREE.PointsMaterial({
-    color: 0xbfe9e6, size: 0.03, transparent: true, opacity: 0.4, depthWrite: false,
-  }));
-  snow.name = "snow";
-  scene.add(snow);
 }
 
 // ---------------------------------------------------------------- cells
 
+const cellSheet = new THREE.TextureLoader().load(CELL_SHEET, () => { dirty = true; });
+cellSheet.anisotropy = 4;
+const cellUniforms = { ...light, uSheet: { value: cellSheet } };
+
+/** Each cell is a flat card on the skin showing one tile of the sprite sheet. */
 const CELL_VERTEX = `
   attribute vec3 aTint;
   attribute vec4 aLook;
-  uniform vec3 uKey;
-  varying vec2 vUv;
+  varying vec2 vSheet;
   varying vec3 vTint;
   varying vec4 vLook;
   varying vec3 vNormal;
-  varying float vGlint;
+  varying vec3 vAcross;
+  varying vec3 vAlong;
+  varying vec3 vView;
   void main() {
-    vUv = uv;
     vTint = aTint;
     vLook = aLook;
+    float pick = fract(aLook.w * 7.31);
+    float tile = aLook.z < 0.5 ? floor(pick * 8.0) : aLook.z < 1.5 ? 8.0 + floor(pick * 4.0) : 12.0 + floor(pick * 4.0);
+    vSheet = vec2((mod(tile, 4.0) + uv.x) / 4.0, 1.0 - (floor(tile / 4.0) + 1.0 - uv.y) / 4.0);
     vec4 seen = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
     mat3 turn = normalMatrix * mat3(instanceMatrix);
     vNormal = normalize(turn * vec3(0.0, 0.0, 1.0));
-    float tiltX = fract(sin(aLook.w * 91.17) * 43758.5) - 0.5;
-    float tiltY = fract(sin(aLook.w * 47.33) * 24634.6) - 0.5;
-    vec3 plate = normalize(turn * normalize(vec3(tiltX * 1.2, tiltY * 1.2, 1.0)));
-    vGlint = pow(max(dot(plate, normalize(uKey + normalize(-seen.xyz))), 0.0), 16.0);
+    vAcross = normalize(turn * vec3(1.0, 0.0, 0.0));
+    vAlong = normalize(turn * vec3(0.0, 1.0, 0.0));
+    vView = normalize(-seen.xyz);
     gl_Position = projectionMatrix * seen;
   }`;
 
 const pigmentMaterial = new THREE.ShaderMaterial({
-  uniforms: light,
+  uniforms: cellUniforms,
   side: THREE.DoubleSide,
   transparent: true,
   depthWrite: false,
   vertexShader: CELL_VERTEX,
   fragmentShader: `
+  uniform sampler2D uSheet;
   uniform vec3 uKey;
   uniform float uBlue;
-  varying vec2 vUv;
+  varying vec2 vSheet;
   varying vec3 vTint;
   varying vec4 vLook;
   varying vec3 vNormal;
-  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float r = length(p);
-    float seed = vLook.w;
-    float yellow = step(0.5, vLook.z);
-    float arms = 5.0 + floor(seed * 4.0);
-    float turn = atan(p.y, p.x) + seed * 6.2832;
-    float arm = mod(floor(turn * arms / 6.2832 + 0.5), arms);
-    float reach = mix(0.35 + 0.65 * hash(arm + floor(seed * 977.0)), 1.0, yellow);
-    float lobe = pow(abs(cos(turn * arms * 0.5)), mix(2.6, 0.9, yellow)) * reach;
-    float wobble = 0.8 + 0.2 * sin(turn * 3.0 + seed * 20.0);
-    float edge = mix(0.3, 0.46, yellow) + mix(0.6, 0.3, yellow) * lobe * wobble;
-    float inside = 1.0 - smoothstep(edge - 0.1, edge, r);
+    vec3 cell = texture2D(uSheet, vSheet).rgb;
     float fill = vLook.y;
-    float pigment = (1.0 - smoothstep(edge * fill - 0.14, edge * fill, r)) * step(0.004, fill) * inside;
-    float membrane = inside * (0.16 + 0.34 * smoothstep(edge - 0.3, edge - 0.06, r));
-    float shade = 0.62 + 0.5 * (dot(normalize(vNormal), uKey) * 0.5 + 0.5);
-    vec3 color = mix(vec3(0.6, 0.7, 0.8), vTint * shade, pigment);
+    // Pigment spreads from the middle of the cell out along its arms.
+    float pigment = cell.r * (1.0 - smoothstep(fill * 1.2 - 0.16, fill * 1.2, cell.g)) * step(0.004, fill);
+    float shade = 0.66 + 0.46 * (dot(normalize(vNormal), uKey) * 0.5 + 0.5);
+    vec3 color = mix(vec3(0.62, 0.72, 0.82), vTint * (0.72 + 0.56 * cell.b) * shade, pigment);
     color = mix(color, color * vec3(0.12, 0.16, 0.5), uBlue);
-    float alpha = max(membrane * (1.0 - pigment), pigment * 0.95) * vLook.x;
-    if (alpha < 0.012) discard;
+    float alpha = max(cell.r * 0.26 * (1.0 - pigment), pigment * 0.96) * vLook.x;
+    if (alpha < 0.01) discard;
     gl_FragColor = vec4(color, alpha);
   }`,
 });
 
 const shinyMaterial = new THREE.ShaderMaterial({
-  uniforms: light,
+  uniforms: cellUniforms,
   side: THREE.DoubleSide,
   transparent: true,
   depthWrite: false,
   blending: THREE.AdditiveBlending,
   vertexShader: CELL_VERTEX,
   fragmentShader: `
+  uniform sampler2D uSheet;
+  uniform vec3 uKey;
   uniform float uBlue;
   uniform float uTime;
-  varying vec2 vUv;
+  varying vec2 vSheet;
   varying vec3 vTint;
   varying vec4 vLook;
-  varying float vGlint;
+  varying vec3 vNormal;
+  varying vec3 vAcross;
+  varying vec3 vAlong;
+  varying vec3 vView;
   void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float plate = 1.0 - smoothstep(0.5, 0.85, max(abs(p.x) * 0.9 + abs(p.y) * 0.5, abs(p.y)));
-    float twinkle = 0.8 + 0.2 * sin(uTime * 2.4 + vLook.w * 60.0);
-    float bright = (0.2 + 2.4 * vGlint) * twinkle * mix(1.0, 0.3, uBlue);
-    gl_FragColor = vec4(vTint * bright, plate * vLook.x);
+    vec3 cell = texture2D(uSheet, vSheet).rgb;
+    // Every crystal plate leans its own way, so plates flash one by one as the view turns.
+    vec2 lean = (cell.gb - 0.5) * 1.5;
+    vec3 n = normalize(normalize(vNormal) + vAcross * lean.x + vAlong * lean.y);
+    float flash = pow(max(dot(n, normalize(uKey + normalize(vView))), 0.0), 26.0);
+    float twinkle = 0.85 + 0.15 * sin(uTime * 2.2 + vLook.w * 60.0 + cell.g * 9.0);
+    vec3 hue = mix(vTint, vec3(0.75, 0.95, 1.0), cell.b * 0.45);
+    gl_FragColor = vec4(hue * (0.16 + 2.6 * flash) * twinkle * mix(1.0, 0.3, uBlue), cell.r * vLook.x);
   }`,
 });
 
@@ -504,11 +655,12 @@ function placeCells(mesh, t) {
     tx /= length; ty /= length; tz /= length;
     const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
     const spin = cell.seed * 6.2832;
-    const cos = Math.cos(spin) * cell.size, sin = Math.sin(spin) * cell.size;
+    const span = cell.size * (cell.type === IRIDOPHORE ? 1.8 : cell.type === XANTHOPHORE ? 1.35 : 1.5);
+    const cos = Math.cos(spin) * span, sin = Math.sin(spin) * span;
     const lift = cell.type === IRIDOPHORE ? 0.012 : 0.008;
     matrix[at] = tx * cos + bx * sin; matrix[at + 1] = ty * cos + by * sin; matrix[at + 2] = tz * cos + bz * sin; matrix[at + 3] = 0;
     matrix[at + 4] = bx * cos - tx * sin; matrix[at + 5] = by * cos - ty * sin; matrix[at + 6] = bz * cos - tz * sin; matrix[at + 7] = 0;
-    matrix[at + 8] = nx * cell.size; matrix[at + 9] = ny * cell.size; matrix[at + 10] = nz * cell.size; matrix[at + 11] = 0;
+    matrix[at + 8] = nx * span; matrix[at + 9] = ny * span; matrix[at + 10] = nz * span; matrix[at + 11] = 0;
     matrix[at + 12] = cellPoint[0] + nx * lift; matrix[at + 13] = cellPoint[1] + ny * lift; matrix[at + 14] = cellPoint[2] + nz * lift; matrix[at + 15] = 1;
   }
   mesh.instanceMatrix.needsUpdate = true;
@@ -741,11 +893,14 @@ function applyTime() {
   eyeUniforms.uOcular.value = eye.ocular;
   eyeUniforms.uIris.value = eye.iris;
   const gill = gillState(state.t);
-  gillUniforms.uFlush.value = gill.flush;
-  const sprout = Math.max(0.001, smooth((gill.growth - 0.45) / 0.5));
-  for (const group of gills) {
-    group.scale.set(0.55 + 0.45 * gill.growth, 0.25 + 0.85 * gill.growth, 0.55 + 0.45 * gill.growth);
-    for (const filament of group.userData.filaments) filament.scale.setScalar(sprout);
+  gillShared.uFlush.value = gill.flush;
+  gillShared.uSprout.value = smooth((gill.growth - 0.3) / 0.6);
+  for (const mesh of gills) {
+    const { origin, hang, axis, third, length } = mesh.userData;
+    const size = length * (0.1 + 0.9 * gill.growth);
+    mesh.matrix.makeBasis(hang.clone().multiplyScalar(size), axis.clone().multiplyScalar(size), third.clone().multiplyScalar(size));
+    mesh.matrix.setPosition(origin);
+    mesh.matrixWorldNeedsUpdate = true;
   }
   crest.material.opacity = 0.85 * smooth(state.t / 0.03) * (1 - smooth((state.t - 0.14) / 0.4));
   drawEye(eye);
@@ -765,7 +920,12 @@ function frame(now) {
   const blueGoal = state.blue ? 1 : 0;
   light.uBlue.value += (blueGoal - light.uBlue.value) * Math.min(1, passed * 5);
   if (dirty) { applyTime(); dirty = false; }
-  scene.getObjectByName("snow").rotation.y += passed * 0.01;
+  for (const specks of motes) {
+    specks.rotation.y += passed * specks.userData.speed;
+    specks.position.y = Math.sin(light.uTime.value * 0.07 + specks.userData.speed * 90) * 0.3;
+  }
+  embryo.rotation.z = Math.sin(light.uTime.value * 0.5) * 0.012;
+  embryo.position.y = Math.sin(light.uTime.value * 0.37) * 0.035;
   if (glide) {
     const pull = 1 - Math.exp(-passed * 6);
     camera.position.lerp(glide.position, pull);
