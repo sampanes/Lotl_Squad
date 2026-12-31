@@ -4,6 +4,8 @@ Research reference for Lotl Squad, kept separate from the published website. Com
 
 Two additional breeder references are pending access and have not been incorporated.
 
+For the subsequent implementation-oriented evidence review, including the axanthic line caveats and genomic locations of the characterized color genes, see [Evidence for the morph rules engine](phenotype-evidence.md).
+
 ## What determines an axolotl's appearance?
 
 The familiar morphs arise from changes in the number, distribution, differentiation, and pigment production of three chromatophore classes. Multiple independently inherited traits can combine in an individual. An animal's visible appearance is its phenotype, while the alleles it carries constitute its genotype. Similar-looking animals can have different genotypes, especially when one mutation masks another.

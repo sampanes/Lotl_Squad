@@ -2,6 +2,8 @@
 
 Research and design specification, December 31, 2026. Companion to [Axolotl morph genetics](axolotl-genetics-reference.md). This is a research artifact for planning the interactive phenotype viewer and breeding calculator. It does not change the website. The two additional shared Strohl documents still require access.
 
+The initial [JavaScript rules engine](../genetics/morph-rules.mjs) and its [evidence review](phenotype-evidence.md) now encode the qualitative pigment effects and independent-assortment probabilities described here. The visual renderer is a separate later stage.
+
 ## 1. Model the process, then the appearance
 
 The intended interaction is to select two alleles at each locus and watch the animal's likely phenotype change. Users can also select two parents, see their Punnett squares and inspect the possible offspring phenotypes. A genotype constrains the biological appearance, but the exact location of every spot, shade, and reflective fleck cannot be inferred from these loci alone.
