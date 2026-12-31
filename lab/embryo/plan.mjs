@@ -69,6 +69,17 @@ function sideReach(s) {
   return 1.52 - 0.07 * ease((s - 0.18) / 0.15) + 1.15 * ease((s - 0.52) / 0.2);
 }
 
+/**
+ * Where a Lucy's freckles tend to sit: along the spine, on top of the head and
+ * toward the eyes. This follows what keepers see, not a cited source.
+ */
+function freckleWeight(s, v) {
+  const spine = Math.exp(-((v / 0.3) ** 2)) * (1 - 0.75 * ease((s - 0.4) / 0.4));
+  const head = 0.8 * Math.exp(-((v / 0.75) ** 2)) * (1 - ease((s - 0.15) / 0.08));
+  const eyes = 0.6 * Math.exp(-(((s - 0.09) / 0.05) ** 2) - ((v - 1) / 0.3) ** 2);
+  return spine + head + eyes;
+}
+
 function nearestBar(s) {
   let best = BAR_CENTERS[0];
   for (const center of BAR_CENTERS) if (Math.abs(center - s) < Math.abs(best - s)) best = center;
@@ -141,13 +152,12 @@ export function buildPlan(genotype, options = {}) {
 
   if (white) {
     const dark = cells.filter(cell => cell.type === MELANOPHORE);
-    const candidates = dark.filter(cell => cell.where === "body" && cell.s < 0.5 && cell.v < 1);
+    // A weighted draw: each cell's chance of slipping through follows freckleWeight.
+    const candidates = dark.filter(cell => cell.where === "body" && freckleWeight(cell.s, cell.v) > 0.05)
+      .map(cell => ({ cell, key: random() ** (1 / freckleWeight(cell.s, cell.v)) }))
+      .sort((a, b) => b.key - a.key);
     const wanted = Math.min(candidates.length, Math.round(freckles * 55 * density));
-    for (let i = candidates.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-    }
-    for (let i = 0; i < wanted; i++) candidates[i].straggler = true;
+    for (let i = 0; i < wanted; i++) candidates[i].cell.straggler = true;
     for (const cell of dark) if (!cell.straggler) stall(cell);
   }
 
@@ -286,14 +296,14 @@ export function stageIndex(t) {
 export function captionsFor(look, freckles = 0) {
   const white = look.skinDistribution !== "broad";
   const lines = [
-    "Pigment cells are born on the neural crest, along the top of the back. Each one is drawn pale blue until it makes pigment.",
+    "Pigment cells are born on the neural crest, along the top of the back. Each one starts out clear and fills with pigment later.",
     "Dark cells (melanophores) leave first. They spread evenly down the sides and up into the fin.",
     "Yellow cells (xanthophores) gather in clumps along the back.",
     "Where the yellow cells spread, dark cells fade. That makes the baby's bars.",
     "",
   ];
   if (look.melanin === "absent") {
-    lines[1] = "Dark cells travel as usual. An albino cannot make melanin, so they stay pale blue.";
+    lines[1] = "Dark cells travel as usual. An albino cannot make melanin, so they stay clear.";
   } else if (look.melanin === "copper-modified") {
     lines[1] = "Dark cells leave first and spread down the sides. In a copper their pigment comes out brown.";
   }
@@ -309,7 +319,7 @@ export function captionsFor(look, freckles = 0) {
     lines[1] = "In a Lucy the skin lacks a signal the cells need (Edn3). They pile up near the back instead of spreading.";
     lines[2] = "The yellow cells get stuck the same way.";
     lines[3] = freckles > 0
-      ? "A few cells slip through and become freckles. How many varies by animal; these genes do not set it."
+      ? "A few cells slip through and become freckles, mostly along the spine and on top of the head. How many varies by animal; these genes do not set it."
       : "The stuck cells never make pigment. They fade away and the skin stays pale.";
   }
   const shine = {

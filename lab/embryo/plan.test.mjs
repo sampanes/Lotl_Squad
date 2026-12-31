@@ -59,15 +59,21 @@ test("white: cells stall near the back and never finish, but the eye stays dark 
   assert.equal(made.bars, false);
 });
 
-test("white freckles are an illustrative dial: a few pigmented stragglers on the head and front", () => {
+test("white freckles are an illustrative dial: pigmented stragglers along the spine and on top of the head", () => {
   const none = plan({ D: "d/d" }, { freckles: 0 }).cells.filter(cell => cell.straggler);
   const many = plan({ D: "d/d" }, { freckles: 1 }).cells.filter(cell => cell.straggler);
   assert.equal(none.length, 0);
   assert.ok(many.length > 20 && many.length <= 55);
   for (const cell of many) {
     const end = endOf(cell);
-    assert.ok(cell.s < 0.5 && end.alpha === 1 && end.fill === 1);
+    assert.ok(end.alpha === 1 && end.fill === 1);
   }
+  const nearSpine = many.filter(cell => cell.v < 0.45);
+  const onHead = many.filter(cell => cell.s < 0.22);
+  assert.ok(nearSpine.length > many.length * 0.5);
+  assert.ok(onHead.length > many.length * 0.25);
+  assert.ok(many.every(cell => cell.v < 0.6 || cell.s < 0.22));
+  assert.ok(median(many.map(cell => cell.v)) < 0.4);
   const albino = plan({ D: "d/d", A: "a/a" }, { freckles: 1 }).cells.filter(cell => cell.straggler);
   assert.ok(albino.length > 0 && albino.every(cell => endOf(cell).fill === 0));
 });
@@ -155,9 +161,9 @@ test("captions follow the animal", () => {
   assert.match(captionsFor(plan({ A: "a/a" }).look)[1], /cannot make melanin/);
 });
 
-test("the captions say what pale blue means", () => {
-  assert.match(captionsFor(plan().look)[0], /pale blue until it makes pigment/);
-  assert.match(captionsFor(plan({ A: "a/a" }).look)[1], /stay pale blue/);
+test("the captions say that a cell starts out clear", () => {
+  assert.match(captionsFor(plan().look)[0], /starts out clear and fills with pigment/);
+  assert.match(captionsFor(plan({ A: "a/a" }).look)[1], /stay clear/);
 });
 
 test("the story shows one sentence at a time, in order, with time to read each", () => {

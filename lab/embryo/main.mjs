@@ -324,7 +324,7 @@ function buildCrest() {
   }
   const geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 240, 0.02, 6);
   const material = new THREE.MeshBasicMaterial({
-    color: 0x9fe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+    color: 0xe4f4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 2;
@@ -625,9 +625,12 @@ const pigmentMaterial = new THREE.ShaderMaterial({
     // Pigment spreads from the middle of the cell out along its arms.
     float pigment = cell.r * (1.0 - smoothstep(fill * 1.2 - 0.16, fill * 1.2, cell.g)) * step(0.004, fill);
     float shade = 0.66 + 0.46 * (dot(normalize(vNormal), uKey) * 0.5 + 0.5);
-    vec3 color = mix(vec3(0.62, 0.72, 0.82), vTint * (0.72 + 0.56 * cell.b) * shade, pigment);
+    // A cell with no pigment is clear: a faint glassy body with a thin outline, so it can be seen.
+    float rim = cell.r * (1.0 - cell.r) * 4.0;
+    vec3 clear = mix(vec3(0.97, 0.98, 1.0), vec3(0.34, 0.31, 0.36), rim);
+    vec3 color = mix(clear, vTint * (0.72 + 0.56 * cell.b) * shade, pigment);
     color = mix(color, color * vec3(0.12, 0.16, 0.5), uBlue);
-    float alpha = max(cell.r * 0.26 * (1.0 - pigment), pigment * 0.96) * vLook.x;
+    float alpha = max((cell.r * 0.14 + rim * 0.42) * (1.0 - pigment), pigment * 0.96) * vLook.x;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color, alpha);
   }`,
@@ -882,9 +885,9 @@ function renderReadout() {
   $("eye-note").textContent = `Dark layer: ${plan.eye.ocular ? "grows in place" : "none"}. Ring: ${ringWord}.`;
 }
 
-const HIGHLIGHT = /\b(?:(pale blue)|(dark cells?|melanophores|melanin)|(yellow cells?|xanthophores)|(shiny cells?|iridophores|glittering ring))\b/i;
+const HIGHLIGHT = /\b(?:(clear)|(dark cells?|melanophores|melanin)|(yellow cells?|xanthophores)|(shiny cells?|iridophores|glittering ring))\b/i;
 const HIGHLIGHT_ALL = new RegExp(HIGHLIGHT.source, "gi");
-const HIGHLIGHT_CLASS = ["ink-blue", "ink-dark", "ink-yellow", "ink-shiny"];
+const HIGHLIGHT_CLASS = ["ink-clear", "ink-dark", "ink-yellow", "ink-shiny"];
 
 /** One caption sentence as words that arrive one after another, with the cell names in their colors. */
 function beatNode(text) {
@@ -1060,6 +1063,9 @@ function fitView() {
   const width = stage.clientWidth, height = stage.clientHeight;
   if (!width || !height) return;
   renderer.setSize(width, height, false);
+  // Where the page scrolls (the phone layout) an up or down swipe over the picture scrolls it;
+  // a sideways drag still turns the embryo and a pinch still zooms.
+  renderer.domElement.style.touchAction = matchMedia("(max-width: 900px)").matches ? "pan-y" : "none";
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   if (!userMovedCamera) useView(state.view, true);

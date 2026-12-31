@@ -29,7 +29,7 @@ Views: `side`, `top`, `close`, `gills`. `still=1` stops the slow camera sway and
 
 `plan.mjs` writes one caption per stage for the chosen animal, and `storyBeats` cuts them into single sentences, each with its own slice of the timeline. The page shows one sentence at a time and plays a stage more slowly when it has more to read, so the film runs about 35 seconds. The space bar plays and pauses.
 
-The colored chips over the timeline are the key to the cell colors and also switch each kind of cell on and off. A cell is drawn pale blue while it holds no pigment.
+The colored chips over the timeline are the key to the cell colors and also switch each kind of cell on and off. A cell with no pigment is clear in life; it is drawn as a thin outline that fills in as the pigment arrives.
 
 ### Art
 
@@ -56,7 +56,7 @@ The order of events follows Epperlein and Löfberg (1984, 1990) and Frost and co
 Everything else is an example and is labeled as one on the page:
 
 - Where each cell lands comes from a seed, never from the genes.
-- The Lucy freckles dial is illustrative. No modeled locus sets freckle count.
+- The Lucy freckles dial is illustrative. No modeled locus sets freckle count, and putting the freckles along the spine and on top of the head follows what keepers see, not a cited source.
 - Colors are uncalibrated. Copper, hypomelanistic and axanthic shades need reference photos.
 - An axanthic is drawn without bars because whether bars form without yellow pigment is not established here.
 - Pigment cells on the gill stalks follow the same genotype rules as the skin beside them. How many settle there and when is an example; the cited papers do not describe it. The same goes for skin pigment dulling the red of the filaments.
