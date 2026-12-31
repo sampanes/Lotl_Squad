@@ -23,7 +23,13 @@ Both load three.js 0.170 from jsDelivr, so they need an internet connection.
 
 Links can set the starting state, for example `?preset=dirty-lucy&t=0.6&pause=1&view=top`.
 Presets: `wild`, `lucy`, `dirty-lucy`, `golden`, `white-albino`, `melanoid`, `copper`, `axanthic`, `mac`, `gfp-lucy`.
-Views: `side`, `top`, `close`, `gills`. `still=1` stops the slow camera sway. `freckles=0..1`, `seed=<n>` and `blue=1` are also read.
+Views: `side`, `top`, `close`, `gills`. `still=1` stops the slow camera sway and the caption animation. `freckles=0..1`, `seed=<n>` and `blue=1` are also read.
+
+### The story
+
+`plan.mjs` writes one caption per stage for the chosen animal, and `storyBeats` cuts them into single sentences, each with its own slice of the timeline. The page shows one sentence at a time and plays a stage more slowly when it has more to read, so the film runs about 35 seconds. The space bar plays and pauses.
+
+The colored chips over the timeline are the key to the cell colors and also switch each kind of cell on and off. A cell is drawn pale blue while it holds no pigment.
 
 ### Art
 

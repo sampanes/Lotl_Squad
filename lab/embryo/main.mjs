@@ -12,7 +12,7 @@ import { CELL_SHEET } from "./assets/cells.mjs";
 import { GILL_PARTS, GILL_RANGE } from "./assets/gills.mjs";
 import {
   IRIDOPHORE, MELANOPHORE, STAGES, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan,
-  eyeState, gillState, stageIndex,
+  eyeState, gillState, stageIndex, storyBeats,
 } from "./plan.mjs";
 import { BODY_LENGTH, EYE_SPOT, GILL_SPOTS, bodyFrame, bodyPoint, finPoint } from "./shape.mjs";
 
@@ -20,17 +20,21 @@ const SECONDS = 30;
 const TRAIT_LABEL = {
   D: "White (Lucy)", A: "Albino", M: "Melanoid", Cu: "Copper", Ax: "Axanthic", H: "Hypomelanistic", GFP: "GFP",
 };
+const TRAIT_WORD = { D: "white", A: "albino", M: "melanoid", Cu: "copper", Ax: "axanthic", H: "hypomelanistic" };
+const SPECKS = "radial-gradient(circle at 66% 34%, #2a1d17 0 8%, transparent 9%), radial-gradient(circle at 36% 62%, #2a1d17 0 6%, transparent 7%), radial-gradient(circle at 62% 70%, #2a1d17 0 5%, transparent 6%), ";
+const GOLD_SPECKS = SPECKS.replaceAll("#2a1d17", "#e9c84a");
+// The swatches only hint at each morph; like every color here they are not calibrated.
 const PRESETS = [
-  { id: "wild", label: "Wild type", genes: {} },
-  { id: "lucy", label: "Lucy", genes: { D: "d/d" }, freckles: 0 },
-  { id: "dirty-lucy", label: "Dirty Lucy", genes: { D: "d/d" }, freckles: 0.85 },
-  { id: "golden", label: "Golden albino", genes: { A: "a/a" } },
-  { id: "white-albino", label: "White albino", genes: { D: "d/d", A: "a/a" }, freckles: 0 },
-  { id: "melanoid", label: "Melanoid", genes: { M: "m/m" } },
-  { id: "copper", label: "Copper", genes: { Cu: "cu/cu" } },
-  { id: "axanthic", label: "Axanthic", genes: { Ax: "ax/ax" } },
-  { id: "mac", label: "MAC", genes: { M: "m/m", Ax: "ax/ax", Cu: "cu/cu" } },
-  { id: "gfp-lucy", label: "GFP Lucy", genes: { D: "d/d", GFP: "GFP/gfp" }, freckles: 0.2, blue: true },
+  { id: "wild", named: "a wild type", label: "Wild type", genes: {}, swatch: `${GOLD_SPECKS}linear-gradient(135deg, #5f5d42, #2b2a22)` },
+  { id: "lucy", named: "a Lucy", label: "Lucy", genes: { D: "d/d" }, freckles: 0, swatch: "linear-gradient(135deg, #fff0f0, #f5c6cd)" },
+  { id: "dirty-lucy", named: "a dirty Lucy", label: "Dirty Lucy", genes: { D: "d/d" }, freckles: 0.85, swatch: `${SPECKS}linear-gradient(135deg, #fff0f0, #f5c6cd)` },
+  { id: "golden", named: "a golden albino", label: "Golden albino", genes: { A: "a/a" }, swatch: "linear-gradient(135deg, #ffe690, #eeb332)" },
+  { id: "white-albino", named: "a white albino", label: "White albino", genes: { D: "d/d", A: "a/a" }, freckles: 0, swatch: "linear-gradient(135deg, #ffffff, #fbe1e1)" },
+  { id: "melanoid", named: "a melanoid", label: "Melanoid", genes: { M: "m/m" }, swatch: "linear-gradient(135deg, #3d3d44, #0e0e11)" },
+  { id: "copper", named: "a copper", label: "Copper", genes: { Cu: "cu/cu" }, swatch: `${SPECKS.replaceAll("#2a1d17", "#7a4526")}linear-gradient(135deg, #d39a6c, #a2693f)` },
+  { id: "axanthic", named: "an axanthic", label: "Axanthic", genes: { Ax: "ax/ax" }, swatch: "linear-gradient(135deg, #8a8c99, #3c3d47)" },
+  { id: "mac", named: "a MAC", label: "MAC", genes: { M: "m/m", Ax: "ax/ax", Cu: "cu/cu" }, swatch: "linear-gradient(135deg, #d2bac6, #9a8494)" },
+  { id: "gfp-lucy", named: "a GFP Lucy", label: "GFP Lucy", genes: { D: "d/d", GFP: "GFP/gfp" }, freckles: 0.2, blue: true, swatch: "linear-gradient(135deg, #fff0f0 10%, #b4f3c4 60%, #4fe07c)" },
 ];
 
 const query = new URLSearchParams(location.search);
@@ -662,6 +666,7 @@ const shinyMaterial = new THREE.ShaderMaterial({
 
 let plan = null;
 let captions = [];
+let story = { beats: [], pace: [] };
 let cellMeshes = [];
 let dirty = true;
 
@@ -752,6 +757,10 @@ function placeCells(mesh, t) {
 function rebuild() {
   plan = buildPlan(state.genotype, { seed: state.seed, freckles: state.freckles, axanthicLine: state.line });
   captions = captionsFor(plan.look, state.freckles);
+  story = storyBeats(captions, SECONDS);
+  const named = (PRESETS.find(entry => entry.id === state.preset) || { named: "this one" }).named;
+  story.closing = `And that is how ${named} gets its colors.`;
+  story.hold = 1.2 + 0.26 * story.beats[story.beats.length - 1].text.split(" ").length;
   for (const mesh of cellMeshes) { embryo.remove(mesh); mesh.geometry.dispose(); mesh.dispose(); }
   cellMeshes = [
     instanced(plan.cells.filter(cell => cell.type !== IRIDOPHORE), pigmentMaterial, 3),
@@ -848,12 +857,18 @@ function renderGenes() {
   const white = plan && plan.traits.white === true;
   $("freckles").disabled = !white;
   $("freckles").value = String(Math.round(state.freckles * 100));
-  $("freckle-row").classList.toggle("off", !white);
+  $("freckle-row").hidden = !white;
   $("line-row").hidden = !(plan && plan.traits.axanthic === true);
 }
 
 function renderReadout() {
   const told = describePlan(plan);
+  const preset = PRESETS.find(entry => entry.id === state.preset);
+  const showing = LOCI.filter(locus => plan.genotype[locus.id] === `${locus.recessive}/${locus.recessive}` && TRAIT_WORD[locus.id])
+    .map(locus => TRAIT_WORD[locus.id]);
+  $("animal").textContent = preset ? preset.label : "Your own mix";
+  $("animal-line").textContent = (showing.length ? `Shows ${showing.join(", ")}` : "No recessive color traits showing")
+    + (plan.gfp ? ". Glows under blue light." : ".");
   const list = $("facts");
   list.replaceChildren();
   for (const [name, text] of told.rows) {
@@ -867,13 +882,78 @@ function renderReadout() {
   $("eye-note").textContent = `Dark layer: ${plan.eye.ocular ? "grows in place" : "none"}. Ring: ${ringWord}.`;
 }
 
+const HIGHLIGHT = /\b(?:(pale blue)|(dark cells?|melanophores|melanin)|(yellow cells?|xanthophores)|(shiny cells?|iridophores|glittering ring))\b/i;
+const HIGHLIGHT_ALL = new RegExp(HIGHLIGHT.source, "gi");
+const HIGHLIGHT_CLASS = ["ink-blue", "ink-dark", "ink-yellow", "ink-shiny"];
+
+/** One caption sentence as words that arrive one after another, with the cell names in their colors. */
+function beatNode(text) {
+  const line = make("p", "beat");
+  // A named phrase stays in one piece: its inner spaces are hidden from the split into words.
+  const words = text.replace(HIGHLIGHT_ALL, found => found.replace(/ /g, "\u00a0")).split(/ +/);
+  words.forEach((word, order) => {
+    const plain = word.replace(/\u00a0/g, " ");
+    const piece = make("span", "w");
+    piece.style.setProperty("--i", order);
+    const found = HIGHLIGHT.exec(plain);
+    if (found) {
+      const ink = make("span", HIGHLIGHT_CLASS[found.slice(1).findIndex(Boolean)], found[0]);
+      piece.append(plain.slice(0, found.index), ink, plain.slice(found.index + found[0].length));
+    } else {
+      piece.textContent = plain;
+    }
+    line.append(piece, " ");
+  });
+  return line;
+}
+
+let shownText = null;
+let rested = 0;
+let shownChapter = -1;
+const chapterFills = [];
+
+/** Swap the sentence on screen: the old one drifts out while the new one arrives. */
+function showBeat(text) {
+  if (text === shownText) return;
+  shownText = text;
+  const holder = $("caption");
+  for (const old of [...holder.children]) {
+    if (old.classList.contains("out")) { old.remove(); continue; }
+    old.classList.add("out");
+    setTimeout(() => old.remove(), 440);
+  }
+  const line = beatNode(text);
+  // Let the old sentence clear before the new words start to arrive.
+  line.classList.toggle("after", holder.children.length > 0);
+  holder.append(line);
+  $("caption-live").textContent = text;
+}
+
+function showChapter(index) {
+  if (index === shownChapter) return;
+  shownChapter = index;
+  const line = $("chapter");
+  line.replaceChildren(make("b", "", String(index + 1).padStart(2, "0")), make("i"), make("span", "", STAGES[index].label));
+  line.classList.remove("in");
+  void line.offsetWidth;
+  line.classList.add("in");
+}
+
 function renderTimeline() {
   $("time").value = String(Math.round(state.t * 1000));
-  const at = stageIndex(state.t);
-  const caption = $("caption");
-  if (caption.textContent !== captions[at]) caption.textContent = captions[at];
-  document.querySelectorAll("#ticks button").forEach((tick, i) => tick.classList.toggle("on", i === at));
-  $("play").textContent = state.playing ? "Pause" : state.t >= 1 ? "Replay" : "Play";
+  showChapter(stageIndex(state.t));
+  // Once the last sentence has had its time, frame() swaps in the closing line.
+  if (rested <= story.hold) showBeat((story.beats.find(beat => state.t < beat.to) || story.beats[story.beats.length - 1]).text);
+  chapterFills.forEach((fill, i) => {
+    const from = STAGES[i].at, to = i + 1 < STAGES.length ? STAGES[i + 1].at : 1;
+    fill.style.transform = `scaleX(${Math.min(1, Math.max(0, (state.t - from) / (to - from)))})`;
+  });
+  const mode = state.playing ? "playing" : state.t >= 1 ? "ended" : "paused";
+  const play = $("play");
+  if (play.dataset.state !== mode) {
+    play.dataset.state = mode;
+    play.setAttribute("aria-label", { playing: "Pause", paused: "Play", ended: "Replay" }[mode]);
+  }
 }
 
 function setTime(t, playing = state.playing) {
@@ -898,24 +978,34 @@ function setBlue(on) {
   dirty = true;
 }
 
+function togglePlay() {
+  if (state.t >= 1) setTime(0, true); else setTime(state.t, !state.playing);
+}
+
 function buildPage() {
   for (const preset of PRESETS) {
-    const chip = make("button", "", preset.label);
-    chip.type = "button";
-    chip.dataset.id = preset.id;
-    chip.addEventListener("click", () => usePreset(preset));
-    $("presets").append(chip);
+    const tile = make("button");
+    tile.type = "button";
+    tile.dataset.id = preset.id;
+    const swatch = make("i", "swatch");
+    swatch.style.background = preset.swatch;
+    tile.append(swatch, make("span", "", preset.label));
+    tile.addEventListener("click", () => usePreset(preset));
+    $("presets").append(tile);
   }
   STAGES.forEach((entry, i) => {
-    const tick = make("button", "", entry.label);
-    tick.type = "button";
-    tick.style.left = `${entry.at * 100}%`;
-    tick.addEventListener("click", () => setTime(entry.at + 0.001, true));
-    $("ticks").append(tick);
-    if (i === STAGES.length - 1) tick.classList.add("last");
+    const part = make("span");
+    part.style.flex = String(((i + 1 < STAGES.length ? STAGES[i + 1].at : 1) - entry.at) * 100);
+    const fill = make("i");
+    part.append(fill);
+    $("chapters").append(part);
+    chapterFills.push(fill);
   });
-  $("play").addEventListener("click", () => {
-    if (state.t >= 1) setTime(0, true); else setTime(state.t, !state.playing);
+  $("play").addEventListener("click", togglePlay);
+  window.addEventListener("keydown", event => {
+    if (event.code !== "Space" || event.target.closest("button, input, select, summary, a")) return;
+    event.preventDefault();
+    togglePlay();
   });
   $("time").addEventListener("input", event => setTime(Number(event.target.value) / 1000, false));
   $("freckles").addEventListener("input", event => {
@@ -929,8 +1019,13 @@ function buildPage() {
   for (const button of document.querySelectorAll("#views button")) {
     button.addEventListener("click", () => useView(button.dataset.view));
   }
-  for (const box of document.querySelectorAll("[data-layer]")) {
-    box.addEventListener("change", () => { state.layers[Number(box.dataset.layer)] = box.checked; dirty = true; });
+  for (const chip of document.querySelectorAll("#legend [data-layer]")) {
+    chip.addEventListener("click", () => {
+      const layer = Number(chip.dataset.layer);
+      state.layers[layer] = !state.layers[layer];
+      chip.setAttribute("aria-pressed", String(state.layers[layer]));
+      dirty = true;
+    });
   }
 }
 
@@ -998,14 +1093,17 @@ function frame(now) {
   const passed = Math.min(0.1, (now - before) / 1000);
   before = now;
   if (state.playing) {
-    state.t = Math.min(1, state.t + passed / SECONDS);
+    // Stages with more to read play a little slower.
+    state.t = Math.min(1, state.t + (passed / SECONDS) * story.pace[stageIndex(state.t)]);
     if (state.t >= 1) state.playing = false;
     dirty = true;
   }
   light.uTime.value += passed;
   const blueGoal = state.blue ? 1 : 0;
   light.uBlue.value += (blueGoal - light.uBlue.value) * Math.min(1, passed * 5);
+  rested = state.t >= 1 ? rested + passed : 0;
   if (dirty) { applyTime(); dirty = false; }
+  if (rested > story.hold) showBeat(story.closing);
   for (const specks of motes) {
     specks.rotation.y += passed * specks.userData.speed;
     specks.position.y = Math.sin(light.uTime.value * 0.07 + specks.userData.speed * 90) * 0.3;
@@ -1027,6 +1125,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+document.body.classList.toggle("still", query.has("still"));
 buildPage();
 {
   const preset = PRESETS.find(entry => entry.id === query.get("preset")) || PRESETS[0];

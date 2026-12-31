@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { LOCI, referenceGenotype } from "../../genetics/morph-rules.mjs";
 import {
-  IRIDOPHORE, MELANOPHORE, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan, eyeState, gillState,
+  IRIDOPHORE, MELANOPHORE, STAGES, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan, eyeState, gillState,
+  storyBeats,
 } from "./plan.mjs";
 import { bodyFrame, finPoint } from "./shape.mjs";
 
@@ -152,6 +153,38 @@ test("captions follow the animal", () => {
   assert.match(captionsFor(plan({ D: "d/d" }).look, 0)[4], /keeps dark eyes/);
   assert.match(captionsFor(plan({ M: "m/m" }).look)[4], /no glittering ring/);
   assert.match(captionsFor(plan({ A: "a/a" }).look)[1], /cannot make melanin/);
+});
+
+test("the captions say what pale blue means", () => {
+  assert.match(captionsFor(plan().look)[0], /pale blue until it makes pigment/);
+  assert.match(captionsFor(plan({ A: "a/a" }).look)[1], /stay pale blue/);
+});
+
+test("the story shows one sentence at a time, in order, with time to read each", () => {
+  const seconds = 30;
+  for (const genes of [{}, { D: "d/d" }, { A: "a/a" }, { M: "m/m" }, { Ax: "ax/ax" }]) {
+    for (const freckles of [0, 0.6]) {
+      const captions = captionsFor(plan(genes).look, freckles);
+      const { beats, pace } = storyBeats(captions, seconds);
+      assert.equal(beats[0].from, 0);
+      assert.equal(beats.at(-1).to, 1);
+      beats.forEach((beat, i) => {
+        assert.ok(beat.to > beat.from);
+        if (i) assert.equal(beat.from, beats[i - 1].to);
+        assert.ok(beat.from >= STAGES[beat.stage].at - 1e-9);
+        assert.doesNotMatch(beat.text.trim().slice(0, -1), /[.!?]\s/);
+      });
+      STAGES.forEach((stage, index) => {
+        assert.equal(beats.filter(beat => beat.stage === index).map(beat => beat.text).join(" "), captions[index]);
+        assert.ok(pace[index] > 0.2 && pace[index] <= 1);
+      });
+      // Every sentence but the very last stays up long enough to read at an easy pace.
+      for (const beat of beats.slice(0, -1)) {
+        const shown = (beat.to - beat.from) * seconds / pace[beat.stage];
+        assert.ok(shown >= 1.2 + 0.26 * beat.text.split(/\s+/).length - 1e-6, beat.text);
+      }
+    }
+  }
 });
 
 test("every one of the 2187 genotypes builds a plan whose cells stay on the body", () => {

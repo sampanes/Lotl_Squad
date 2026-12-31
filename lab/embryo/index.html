@@ -5,85 +5,161 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How an axolotl gets its colors | Lotl Squad lab</title>
 <style>
-:root{--panel:rgba(8,34,44,.86);--line:rgba(226,242,238,.16);--foam:#e2f2ee;--muted:#9bb7ba;--sand:#ffbd92;--ink:#1c120e}
+:root{
+  --text:#1d1d1f;--muted:#6e6e73;--hair:#d2d2d7;--panel:#fbfbfd;--card:#fff;--wash:#f5f5f7;--accent:#0c7c72;
+  --glass:rgba(10,28,36,.5);--glass-line:rgba(255,255,255,.16);--sand:#ffbd92;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,Helvetica,Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,Roboto,Helvetica,Arial,sans-serif;
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{font:15px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--foam);background:#04121a;display:grid;grid-template-columns:340px minmax(0,1fr);overflow:hidden}
-button,input,select{font:inherit}
-aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px 18px 26px}
-h1{font:500 27px/1.05 Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
-.sub{color:var(--muted);font-size:13px;margin:0}
-h2{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{background:rgba(4,18,26,.45);color:var(--foam);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}
-.chips button:hover{border-color:var(--sand)}
-.chips button[aria-pressed=true]{background:var(--sand);border-color:var(--sand);color:var(--ink);font-weight:600}
-.locus{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:3px 0}
-.locus-name{font-size:14px}
-.seg{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{background:transparent;color:var(--foam);border:0;border-left:1px solid var(--line);padding:3px 0 4px;width:62px;cursor:pointer;line-height:1.12}
-.seg button:first-child{border-left:0}
-.seg b{display:block;font:600 12.5px ui-monospace,Consolas,monospace}
-.seg small{color:var(--muted);font-size:10.5px}
-.seg button:hover{background:rgba(255,189,146,.12)}
-.seg button[aria-pressed=true]{background:var(--sand);color:var(--ink)}
-.seg button[aria-pressed=true] small{color:#6b4a38}
-.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}
-.row.off{opacity:.42}
-.row small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
-input[type=range]{accent-color:var(--sand)}
-#freckles{width:118px}
-.plain{background:transparent;color:var(--foam);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
-.plain:hover{border-color:var(--sand)}
-.checks{display:grid;gap:5px;font-size:14px}
-.checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
-.checks input{accent-color:var(--sand);width:16px;height:16px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-select{background:#0b2a36;color:var(--foam);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
-dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:13px;line-height:1.35}
+body{font:15px/1.47 var(--sans);color:var(--text);background:#04121a;display:grid;grid-template-columns:minmax(0,1fr) 384px;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- the panel: a few plain choices, the rest behind dropdowns ---- */
+aside{background:var(--panel);overflow-y:auto;padding:36px 28px 30px}
+.kicker{font-size:12px;font-weight:600;color:var(--accent);margin:0 0 6px}
+h1{font:700 30px/1.07 var(--display);letter-spacing:-.025em;margin:0 0 10px}
+.lede{font-size:16px;line-height:1.4;color:var(--muted);margin:0 0 28px}
+h2{font:600 17px/1.25 var(--display);letter-spacing:-.01em;margin:0 0 12px}
+h2 span{color:var(--muted);font-weight:500}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles button{display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 12px;background:var(--card);border:1px solid var(--hair);border-radius:12px;font-size:14px;font-weight:500;line-height:1.2;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.tiles button:hover{border-color:#86868b}
+.tiles button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.swatch{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+#chosen{margin:16px 0 0;padding:14px 16px;background:var(--wash);border-radius:14px}
+#animal{font:600 17px/1.2 var(--display);margin:0}
+#animal-line{font-size:13px;color:var(--muted);margin:3px 0 0}
+.rows{margin:18px 0 0;border-top:1px solid var(--hair)}
+.row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;min-height:58px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:15px;font-weight:500}
+.row small{display:block;font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.35}
+.switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:#e3e3e8;position:relative;cursor:pointer;transition:background .25s;margin:0}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,.7,.3,1)}
+.switch:checked{background:#3d5bff}
+.switch:checked::after{transform:translateX(18px)}
+.pill{background:var(--wash);border:0;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:500;color:var(--accent);cursor:pointer}
+.pill:hover{background:#e8e8ed}
+#freckles{width:120px;accent-color:var(--accent)}
+details{border-bottom:1px solid var(--hair)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:58px;font:600 17px/1.2 var(--display);letter-spacing:-.01em;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;margin-right:4px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:translateY(-3px) rotate(45deg);transition:transform .25s}
+details[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.more{padding:0 0 20px;animation:drop .3s ease}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0;font-size:14px;line-height:1.35}
 dt{color:var(--muted)}
 dd{margin:0}
-#carried{font-size:13px;color:var(--sand);margin:9px 0 0}
+#carried{font-size:13.5px;font-weight:500;color:var(--accent);margin:12px 0 0}
 #carried:empty,#notes:empty{display:none}
-#notes{margin:8px 0 0;padding:0 0 0 16px;font-size:12px;color:var(--muted);line-height:1.35}
-.sources{color:var(--muted);font-size:11.5px;line-height:1.4;margin:22px 0 0;border-top:1px solid var(--line);padding-top:12px}
-#stage{position:relative;overflow:hidden;min-width:0;min-height:0;background:radial-gradient(120% 90% at 50% 34%,#14475a 0%,#0a2a36 46%,#04121a 100%)}
+#notes{margin:10px 0 0;padding:0 0 0 17px;font-size:12.5px;color:var(--muted);line-height:1.4}
+.locus{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:5px 0}
+.locus-name{font-size:14px;font-weight:500}
+.seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:2px;background:#e9e9ee;border-radius:9px}
+.seg button{background:transparent;border:0;border-radius:7px;width:58px;padding:4px 0 5px;cursor:pointer;line-height:1.15}
+.seg b{display:block;font:600 12px ui-monospace,"SF Mono",Consolas,monospace}
+.seg small{font-size:10.5px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.more .row{border-bottom:0;min-height:0;padding:12px 0 0;font-size:14px}
+select{background:var(--card);border:1px solid var(--hair);border-radius:9px;padding:6px 9px;font-size:14px}
+.fine{font-size:12.5px;line-height:1.5;color:var(--muted);margin:0}
+.fine+.fine{margin-top:9px}
+
+/* ---- the stage ---- */
+#stage{position:relative;overflow:hidden;min-width:0;min-height:0;color:#f5f8f8;background:radial-gradient(120% 90% at 50% 34%,#14475a 0%,#0a2a36 46%,#04121a 100%)}
 #stage::before{content:"";position:absolute;inset:-25% -15% 20% -15%;pointer-events:none;mix-blend-mode:screen;filter:blur(22px);background:repeating-linear-gradient(101deg,rgba(150,225,255,0) 0 5%,rgba(150,225,255,.1) 8%,rgba(150,225,255,0) 12% 21%);-webkit-mask-image:linear-gradient(#000 25%,transparent 92%);mask-image:linear-gradient(#000 25%,transparent 92%);animation:rays 16s ease-in-out infinite alternate}
 #stage.blue::before{opacity:.25}
 @keyframes rays{from{transform:translateX(-4%) skewX(-9deg)}to{transform:translateX(4%) skewX(-3deg)}}
-@media (prefers-reduced-motion:reduce){#stage::before{animation:none}}
 #stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 80% at 50% 42%,transparent 55%,rgba(1,6,10,.6) 100%)}
 #stage.blue{background:radial-gradient(120% 90% at 50% 34%,#0c1c66 0%,#050b2e 55%,#01030f 100%)}
+#stage :focus-visible{outline-color:rgba(255,255,255,.8)}
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #view:active{cursor:grabbing}
-#top{position:absolute;z-index:1;top:16px;left:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tag{font-size:12px;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:rgba(4,18,26,.5)}
-#eyebox{position:absolute;z-index:1;top:16px;right:16px;width:132px;margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 10px 10px;text-align:center;backdrop-filter:blur(8px)}
-#eyebox h2{margin:0 0 8px}
-#eye{width:96px;height:96px;border-radius:50%;border:1px solid var(--line);display:block;margin:0 auto 8px}
-#eye-note{font-size:12px;line-height:1.35;margin:0;color:var(--foam)}
-#bottom{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:70px 24px 16px;background:linear-gradient(transparent,rgba(2,10,14,.9) 52%);pointer-events:none}
+.glass{background:var(--glass);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+#views{position:absolute;z-index:1;top:18px;left:20px;display:flex;gap:2px;padding:3px;border-radius:999px}
+#views button{background:transparent;border:0;border-radius:999px;color:rgba(255,255,255,.8);padding:6px 14px;font-size:13px;font-weight:500;cursor:pointer;transition:background .2s,color .2s}
+#views button:hover{color:#fff}
+#views button[aria-pressed=true]{background:rgba(255,255,255,.93);color:#0b1c22}
+#eyebox{position:absolute;z-index:1;top:18px;right:18px;width:128px;margin:0;border-radius:18px;padding:12px 10px 11px;text-align:center}
+#eyebox h2{font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.62);margin:0 0 9px}
+#eye{width:92px;height:92px;border-radius:50%;display:block;margin:0 auto 9px;box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+#eye-note{font-size:11.5px;line-height:1.35;margin:0;color:rgba(255,255,255,.86)}
+
+#bottom{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:96px 28px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:end;background:linear-gradient(transparent,rgba(2,10,14,.5) 36%,rgba(2,10,14,.93));pointer-events:none}
 #bottom>*{pointer-events:auto}
-#caption{font:500 clamp(18px,2.05vw,27px)/1.22 Georgia,serif;max-width:31em;margin:0 0 14px;min-height:2.45em;text-wrap:balance;text-shadow:0 2px 14px rgba(0,0,0,.7);display:flex;align-items:flex-end}
-.bar{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
-#play{height:36px;border-radius:999px;border:0;background:var(--sand);color:var(--ink);font-weight:700;cursor:pointer}
-#time{width:100%;margin:0}
-#ticks{position:relative;height:24px;margin:4px 0 0 98px}
-#ticks button{position:absolute;top:0;background:none;border:0;border-left:1px solid var(--line);color:var(--muted);font-size:11.5px;padding:1px 0 0 6px;cursor:pointer;white-space:nowrap}
-#ticks button.last{border-left:0;border-right:1px solid var(--line);padding:1px 6px 0 0;transform:translateX(-100%);margin-left:16%}
-#ticks button.on{color:var(--foam);border-color:var(--sand)}
+#bottom>#story{pointer-events:none;max-width:46em}
+
+/* The story: one sentence at a time, words arriving one after another. */
+#chapter{display:flex;align-items:center;gap:10px;margin:0 0 11px;font:600 12px/1 var(--sans);letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.74)}
+#chapter b{color:var(--sand);font-variant-numeric:tabular-nums}
+#chapter i{width:26px;height:1px;background:rgba(255,255,255,.42)}
+#chapter.in{animation:chapter-in .6s cubic-bezier(.16,.8,.24,1) both}
+@keyframes chapter-in{from{opacity:0;transform:translateX(-12px)}}
+#caption{display:grid;min-height:3.4em;font:600 clamp(22px,1.5vw + 13px,38px)/1.13 var(--display);letter-spacing:-.022em;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.55)}
+.beat{grid-area:1/1;align-self:start;margin:0}
+.w{display:inline-block;white-space:nowrap;opacity:0;transform:translateY(.5em);filter:blur(7px);animation:word-in .75s cubic-bezier(.16,.8,.24,1) forwards;animation-delay:calc(var(--i)*42ms)}
+.beat.after .w{animation-delay:calc(.3s + var(--i)*42ms)}
+@keyframes word-in{to{opacity:1;transform:none;filter:blur(0)}}
+.beat.out{animation:beat-out .42s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes beat-out{to{opacity:0;transform:translateY(-.45em);filter:blur(8px)}}
+.ink-dark{background:#241812;box-shadow:0 0 0 1px rgba(255,255,255,.3);border-radius:.28em;padding:0 .22em}
+.ink-yellow{color:#ffd54d}
+.ink-blue{color:#b9d6f2}
+.ink-shiny{background:linear-gradient(100deg,#ffe7a3 0%,#fff 28%,#ffd98a 52%,#fff 78%,#ffe7a3 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:glint 3.4s linear infinite}
+@keyframes glint{to{background-position:-220% 0}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#legend{display:flex;justify-content:flex-end;gap:6px}
+#legend button,#legend span{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 9px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.92)}
+#legend button{cursor:pointer;transition:opacity .2s}
+#legend button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+#legend span{color:rgba(255,255,255,.72);padding-right:4px}
+#legend i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.38)}
+
+#transport{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:center}
+#play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:#fff;cursor:pointer;transition:background .2s,transform .15s}
+#play:hover{background:rgba(255,255,255,.2)}
+#play:active{transform:scale(.94)}
+#play svg{width:18px;height:18px;fill:currentColor;display:none}
+#play[data-state=playing] .i-pause,#play[data-state=paused] .i-play,#play[data-state=ended] .i-replay{display:block}
+#track{position:relative;height:28px}
+#chapters{position:absolute;left:0;right:0;top:12px;height:4px;display:flex}
+#chapters span{position:relative;height:100%}
+#chapters span::before,#chapters i{content:"";position:absolute;inset:0 2px;border-radius:2px}
+#chapters span::before{background:rgba(255,255,255,.26)}
+#chapters i{background:#fff;transform-origin:left;transform:scaleX(0)}
+#time{position:absolute;left:-8px;top:0;width:calc(100% + 16px);height:28px;margin:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}
+#time::-webkit-slider-runnable-track{background:transparent;height:28px}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:6px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .15s}
+#time:hover::-webkit-slider-thumb{transform:scale(1.25)}
+#time::-moz-range-track{background:transparent}
+#time::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+#hint{grid-column:1/-1;margin:-6px 0 0 60px;font-size:11.5px;color:rgba(255,255,255,.5)}
+
+/* A paused screenshot, or a viewer who asked for less motion, gets the words at once. */
+.still .w,.still .beat.out,.still #chapter.in{animation:none;opacity:1;transform:none;filter:none}
+.still .beat.out{display:none}
+@media (prefers-reduced-motion:reduce){
+  #stage::before,.ink-shiny,#chapter.in{animation:none}
+  .w{animation:none;opacity:1;transform:none;filter:none}
+  .beat{animation:drop .4s ease}
+  .beat.out{animation:none;display:none}
+}
 @media (max-width:900px){
-  body{grid-template-columns:1fr;grid-template-rows:70vh auto;overflow:auto;height:auto}
-  #stage{order:-1}
-  aside{border-right:0;overflow:visible}
-  #eyebox{width:92px;padding:8px 6px;top:52px}
+  body{grid-template-columns:1fr;grid-template-rows:78vh auto;overflow:auto;height:auto}
+  aside{overflow:visible;padding:28px 20px}
+  #views{top:12px;left:12px}
+  #views button{padding:6px 11px;font-size:12.5px}
+  #eyebox{width:84px;padding:8px;top:58px;right:12px}
   #eyebox h2,#eye-note{display:none}
-  #eye{width:70px;height:70px;margin:0 auto}
-  #ticks{margin-left:0}
-  #ticks button{font-size:0;height:10px}
-  .bar{grid-template-columns:76px 1fr;gap:10px}
-  #bottom{padding:50px 14px 10px}
+  #eye{width:66px;height:66px;margin:0}
+  #bottom{grid-template-columns:minmax(0,1fr);padding:60px 16px 12px;gap:10px}
+  #legend{grid-row:1;justify-content:flex-start;flex-wrap:wrap}
+  #caption{min-height:4.5em}
+  #hint{display:none}
 }
 </style>
 <script type="importmap">
@@ -91,71 +167,100 @@ dd{margin:0}
 </script>
 </head>
 <body>
-<aside>
-  <h1>How an axolotl gets its colors</h1>
-  <p class="sub">A late embryo, sped up. Pick the genes and watch the pigment cells travel.</p>
-
-  <h2>Start from a morph</h2>
-  <div class="chips" id="presets"></div>
-
-  <h2>Genes</h2>
-  <div id="genes"></div>
-  <div class="row" id="line-row" hidden>
-    <span>Axanthic line<small>Lines differ in their shiny cells.</small></span>
-    <select id="line"><option value="unspecified">Trade line</option><option value="laboratory">Laboratory line</option></select>
-  </div>
-
-  <h2>What these genes do</h2>
-  <dl id="facts"></dl>
-  <p id="carried"></p>
-  <ul id="notes"></ul>
-
-  <h2>Example pattern</h2>
-  <div class="row" id="freckle-row">
-    <span>Lucy freckles<small>Varies by animal. These genes do not set it.</small></span>
-    <input id="freckles" type="range" min="0" max="100" value="40" aria-label="Lucy freckles">
-  </div>
-  <div class="row">
-    <span>Cell positions<small>An example, different on every animal.</small></span>
-    <button class="plain" id="shuffle" type="button">New example</button>
-  </div>
-
-  <h2>Show</h2>
-  <div class="checks">
-    <label><input type="checkbox" data-layer="0" checked><span class="dot" style="background:#3a2a22"></span>Dark cells (melanophores)</label>
-    <label><input type="checkbox" data-layer="1" checked><span class="dot" style="background:#f2c230"></span>Yellow cells (xanthophores)</label>
-    <label><input type="checkbox" data-layer="2" checked><span class="dot" style="background:#fff0c4"></span>Shiny cells (iridophores)</label>
-    <label><input type="checkbox" id="blue"><span class="dot" style="background:#3d5bff"></span>Blue light (shows GFP)</label>
-  </div>
-
-  <p class="sources">Illustration. The order of events follows Epperlein and L&ouml;fberg (1984, 1990), Frost and colleagues (1984) and Woodcock and colleagues (2017). Where each cell lands is an example, never a prediction. Drag to turn the embryo, scroll to zoom.</p>
-</aside>
-
 <main id="stage">
   <canvas id="view"></canvas>
-  <div id="top">
-    <span class="tag">Illustration &middot; not to scale</span>
-    <div class="chips" id="views">
-      <button type="button" data-view="side">Side</button>
-      <button type="button" data-view="top">From above</button>
-      <button type="button" data-view="close">Close-up</button>
-      <button type="button" data-view="gills">Gills</button>
-    </div>
+  <div class="glass" id="views" role="group" aria-label="View">
+    <button type="button" data-view="side">Side</button>
+    <button type="button" data-view="top">Above</button>
+    <button type="button" data-view="close">Close-up</button>
+    <button type="button" data-view="gills">Gills</button>
   </div>
-  <figure id="eyebox">
+  <figure class="glass" id="eyebox">
     <h2>The eye</h2>
     <canvas id="eye" width="192" height="192" aria-label="Close-up of the eye"></canvas>
     <figcaption id="eye-note"></figcaption>
   </figure>
   <div id="bottom">
-    <p id="caption" aria-live="polite"></p>
-    <div class="bar">
-      <button id="play" type="button">Pause</button>
-      <input id="time" type="range" min="0" max="1000" value="0" aria-label="Time">
+    <div id="story">
+      <p id="chapter" aria-hidden="true"></p>
+      <div id="caption" aria-hidden="true"></div>
+      <p class="sr" id="caption-live" aria-live="polite"></p>
     </div>
-    <div id="ticks"></div>
+    <div id="legend" role="group" aria-label="Cells shown">
+      <button class="glass" type="button" data-layer="0" aria-pressed="true"><i style="--c:#3a2a22"></i>Dark</button>
+      <button class="glass" type="button" data-layer="1" aria-pressed="true"><i style="--c:#f2c230"></i>Yellow</button>
+      <button class="glass" type="button" data-layer="2" aria-pressed="true"><i style="--c:#fff0c4"></i>Shiny</button>
+      <span><i style="--c:#a9c3dc"></i>No pigment yet</span>
+    </div>
+    <div id="transport">
+      <button class="glass" id="play" type="button" data-state="playing" aria-label="Pause">
+        <svg class="i-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.2 3.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4a.8.8 0 0 0-1.2.7z"/></svg>
+        <svg class="i-pause" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3.5" width="4" height="13" rx="1"/><rect x="11.5" y="3.5" width="4" height="13" rx="1"/></svg>
+        <svg class="i-replay" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2V.9L5.9 4.4 10 7.9V5.4a5 5 0 1 1-5 5H2.8A7.2 7.2 0 1 0 10 3.2z"/></svg>
+      </button>
+      <div id="track">
+        <div id="chapters" aria-hidden="true"></div>
+        <input id="time" type="range" min="0" max="1000" value="0" aria-label="Time">
+      </div>
+    </div>
+    <p id="hint">An illustration, not to scale. Drag to turn it, scroll to zoom.</p>
   </div>
 </main>
+
+<aside>
+  <p class="kicker">Lotl Squad lab</p>
+  <h1>How an axolotl gets its colors</h1>
+  <p class="lede">Pick a morph and watch its pigment cells move in.</p>
+
+  <h2>Morph. <span>Which one shall we grow?</span></h2>
+  <div class="tiles" id="presets"></div>
+  <div id="chosen">
+    <p id="animal"></p>
+    <p id="animal-line"></p>
+  </div>
+
+  <div class="rows">
+    <div class="row" id="freckle-row" hidden>
+      <label for="freckles">Freckles<small>Varies by animal. The genes do not set it.</small></label>
+      <input id="freckles" type="range" min="0" max="100" value="40">
+    </div>
+    <div class="row">
+      <label for="blue">Blue light<small>Makes GFP animals glow.</small></label>
+      <input class="switch" id="blue" type="checkbox" role="switch">
+    </div>
+    <div class="row">
+      <span>Pattern<small>Where each cell lands is an example.</small></span>
+      <button class="pill" id="shuffle" type="button">Shuffle</button>
+    </div>
+  </div>
+
+  <details>
+    <summary>About this animal</summary>
+    <div class="more">
+      <dl id="facts"></dl>
+      <p id="carried"></p>
+      <ul id="notes"></ul>
+    </div>
+  </details>
+  <details>
+    <summary>Change its genes</summary>
+    <div class="more">
+      <div id="genes"></div>
+      <div class="row" id="line-row" hidden>
+        <label for="line">Axanthic line<small>Lines differ in their shiny cells.</small></label>
+        <select id="line"><option value="unspecified">Trade line</option><option value="laboratory">Laboratory line</option></select>
+      </div>
+    </div>
+  </details>
+  <details>
+    <summary>What is real here</summary>
+    <div class="more">
+      <p class="fine">The order of events follows Epperlein and L&ouml;fberg (1984, 1990), Frost and colleagues (1984) and Woodcock and colleagues (2017).</p>
+      <p class="fine">Where each cell lands is an example, never a prediction. So are the colors, the freckles, the cells on the gill stalks and the blood vessels.</p>
+      <p class="fine">A cell is drawn pale blue while it holds no pigment. Real cells without pigment are clear.</p>
+    </div>
+  </details>
+</aside>
 <script type="module" src="./main.mjs"></script>
 </body>
 </html>

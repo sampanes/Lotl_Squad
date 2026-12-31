@@ -286,14 +286,14 @@ export function stageIndex(t) {
 export function captionsFor(look, freckles = 0) {
   const white = look.skinDistribution !== "broad";
   const lines = [
-    "Pigment cells are born along the top of the back, on the neural crest.",
+    "Pigment cells are born on the neural crest, along the top of the back. Each one is drawn pale blue until it makes pigment.",
     "Dark cells (melanophores) leave first. They spread evenly down the sides and up into the fin.",
     "Yellow cells (xanthophores) gather in clumps along the back.",
     "Where the yellow cells spread, dark cells fade. That makes the baby's bars.",
     "",
   ];
   if (look.melanin === "absent") {
-    lines[1] = "Dark cells travel as usual, but an albino cannot make melanin, so they stay clear.";
+    lines[1] = "Dark cells travel as usual. An albino cannot make melanin, so they stay pale blue.";
   } else if (look.melanin === "copper-modified") {
     lines[1] = "Dark cells leave first and spread down the sides. In a copper their pigment comes out brown.";
   }
@@ -310,7 +310,7 @@ export function captionsFor(look, freckles = 0) {
     lines[2] = "The yellow cells get stuck the same way.";
     lines[3] = freckles > 0
       ? "A few cells slip through and become freckles. How many varies by animal; these genes do not set it."
-      : "The stuck cells never finish developing, so the skin stays pale.";
+      : "The stuck cells never make pigment. They fade away and the skin stays pale.";
   }
   const shine = {
     present: "Weeks later the shiny cells (iridophores) appear",
@@ -328,6 +328,34 @@ export function captionsFor(look, freckles = 0) {
     : white ? " The eye's dark layer grows in place, so a Lucy keeps dark eyes." : "";
   lines[4] = shine + ring + eye;
   return lines;
+}
+
+/**
+ * The captions as single sentences, each with its own slice of the timeline,
+ * so they can be shown one at a time. A sentence's share of its stage grows
+ * with its length. pace[stage] says how much to slow playback in that stage
+ * (1 or less) so that every sentence stays up long enough to read; the very
+ * last sentence needs little, because it stays up after the end.
+ */
+export function storyBeats(captions, seconds) {
+  const beats = [];
+  const pace = [];
+  STAGES.forEach((stage, index) => {
+    const last = index === STAGES.length - 1;
+    const end = last ? 1 : STAGES[index + 1].at;
+    const lines = captions[index].split(/(?<=[.!?])\s+/).filter(Boolean);
+    const need = lines.map(line => 1.2 + 0.26 * line.split(/\s+/).length);
+    if (last) need[need.length - 1] = Math.min(need[need.length - 1], 1.5);
+    const total = need.reduce((sum, value) => sum + value, 0);
+    let from = stage.at;
+    lines.forEach((text, i) => {
+      const to = i === lines.length - 1 ? end : from + (end - stage.at) * need[i] / total;
+      beats.push({ stage: index, from, to, text });
+      from = to;
+    });
+    pace.push(Math.min(1, (end - stage.at) * seconds / total));
+  });
+  return { beats, pace };
 }
 
 const READOUT_WORDS = Object.freeze({
