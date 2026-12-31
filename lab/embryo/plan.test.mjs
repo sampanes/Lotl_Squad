@@ -1,0 +1,147 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { LOCI, referenceGenotype } from "../../genetics/morph-rules.mjs";
+import {
+  IRIDOPHORE, MELANOPHORE, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan, eyeState,
+} from "./plan.mjs";
+import { bodyFrame, finPoint } from "./shape.mjs";
+
+const plan = (overrides = {}, options = {}) => buildPlan(referenceGenotype(overrides), { seed: 3, ...options });
+const ofType = (made, type) => made.cells.filter(cell => cell.type === type);
+const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const endOf = cell => cellState(cell, 1);
+
+test("the same seed gives the same example pattern, and a new seed changes it", () => {
+  assert.deepEqual(plan().cells, plan().cells);
+  assert.notDeepEqual(plan().cells[5], plan({}, { seed: 4 }).cells[5]);
+});
+
+test("nothing is visible before the first cell is born", () => {
+  for (const cell of plan().cells) assert.equal(cellState(cell, 0).alpha, 0);
+});
+
+test("wild type: dark cells spread and darken, yellow bars fade the dark cells under them", () => {
+  const made = plan();
+  const dark = ofType(made, MELANOPHORE).filter(cell => cell.where === "body");
+  assert.ok(median(dark.map(cell => endOf(cell).v)) > 0.5);
+  assert.ok(dark.every(cell => endOf(cell).fill === 1));
+  const faded = dark.filter(cell => endOf(cell).alpha < 0.2);
+  assert.ok(faded.length > 40 && faded.length < dark.length / 2);
+  assert.ok(ofType(made, XANTHOPHORE).every(cell => endOf(cell).fill === 1));
+  assert.ok(made.bars);
+});
+
+test("dark cells set off before yellow cells, and shiny cells come last", () => {
+  const made = plan();
+  const first = type => Math.min(...ofType(made, type).map(cell => cell.depart));
+  assert.ok(first(MELANOPHORE) < first(XANTHOPHORE));
+  assert.ok(Math.max(...ofType(made, XANTHOPHORE).map(cell => cell.arrive)) < first(IRIDOPHORE));
+});
+
+test("a carrier looks exactly like the non-carrier", () => {
+  const carrier = plan({ D: "D/d", A: "A/a", M: "M/m", Cu: "Cu/cu", Ax: "Ax/ax", H: "H/h" });
+  assert.deepEqual(carrier.cells, plan().cells);
+  assert.deepEqual(describePlan(carrier).carried, ["d", "a", "m", "cu", "ax", "h"]);
+});
+
+test("white: cells stall near the back and never finish, but the eye stays dark with its ring", () => {
+  const made = plan({ D: "d/d" }, { freckles: 0 });
+  for (const cell of ofType(made, MELANOPHORE).concat(ofType(made, XANTHOPHORE))) {
+    const end = endOf(cell);
+    assert.ok(end.v < 0.25 && end.alpha === 0 && end.fill === 0);
+  }
+  assert.ok(ofType(made, IRIDOPHORE).length < ofType(plan(), IRIDOPHORE).length / 4);
+  assert.deepEqual(eyeState(made, 1), { ocular: 1, iris: 1 });
+  assert.equal(made.bars, false);
+});
+
+test("white freckles are an illustrative dial: a few pigmented stragglers on the head and front", () => {
+  const none = plan({ D: "d/d" }, { freckles: 0 }).cells.filter(cell => cell.straggler);
+  const many = plan({ D: "d/d" }, { freckles: 1 }).cells.filter(cell => cell.straggler);
+  assert.equal(none.length, 0);
+  assert.ok(many.length > 20 && many.length <= 55);
+  for (const cell of many) {
+    const end = endOf(cell);
+    assert.ok(cell.s < 0.5 && end.alpha === 1 && end.fill === 1);
+  }
+  const albino = plan({ D: "d/d", A: "a/a" }, { freckles: 1 }).cells.filter(cell => cell.straggler);
+  assert.ok(albino.length > 0 && albino.every(cell => endOf(cell).fill === 0));
+});
+
+test("albino: dark cells still travel but hold no melanin, and the eye stays pale", () => {
+  const made = plan({ A: "a/a" });
+  const dark = ofType(made, MELANOPHORE).filter(cell => cell.where === "body");
+  assert.ok(median(dark.map(cell => endOf(cell).v)) > 0.5);
+  assert.ok(dark.every(cell => endOf(cell).fill === 0));
+  assert.ok(ofType(made, XANTHOPHORE).every(cell => endOf(cell).fill === 1));
+  assert.equal(eyeState(made, 1).ocular, 0);
+  assert.equal(eyeState(made, 1).iris, 1);
+});
+
+test("melanoid: more dark cells, no bars, no shiny cells and no eye ring", () => {
+  const made = plan({ M: "m/m" });
+  assert.ok(ofType(made, MELANOPHORE).length > ofType(plan(), MELANOPHORE).length * 1.3);
+  assert.ok(ofType(made, MELANOPHORE).every(cell => endOf(cell).alpha === 1));
+  assert.ok(ofType(made, XANTHOPHORE).length < ofType(plan(), XANTHOPHORE).length / 4);
+  assert.equal(ofType(made, IRIDOPHORE).length, 0);
+  assert.equal(eyeState(made, 1).iris, 0);
+});
+
+test("axanthic: yellow cells hold no yellow; the laboratory line also loses shiny cells", () => {
+  const trade = plan({ Ax: "ax/ax" });
+  assert.ok(ofType(trade, XANTHOPHORE).every(cell => endOf(cell).fill === 0));
+  assert.ok(trade.eye.irisUncertain && ofType(trade, IRIDOPHORE).length > 0);
+  const laboratory = plan({ Ax: "ax/ax" }, { axanthicLine: "laboratory" });
+  assert.equal(ofType(laboratory, IRIDOPHORE).length, 0);
+  assert.equal(laboratory.eye.iris, 0);
+});
+
+test("copper changes the pigment color, and albino hides it", () => {
+  const dark = made => ofType(made, MELANOPHORE)[0];
+  assert.notDeepEqual(dark(plan({ Cu: "cu/cu" })).tint, dark(plan()).tint);
+  assert.equal(dark(plan({ Cu: "cu/cu", A: "a/a" })).pigment, 0);
+});
+
+test("GFP is a light effect only: the cells are unchanged", () => {
+  const glowing = plan({ GFP: "GFP/gfp" });
+  assert.ok(glowing.gfp && !plan().gfp);
+  assert.deepEqual(glowing.cells, plan().cells);
+});
+
+test("an unknown allele is refused instead of being guessed", () => {
+  assert.throws(() => buildPlan({ D: "D/x" }), /every locus/);
+});
+
+test("captions follow the animal", () => {
+  assert.match(captionsFor(plan().look)[3], /bars/);
+  assert.match(captionsFor(plan({ D: "d/d" }).look, 0.5)[3], /freckles/);
+  assert.match(captionsFor(plan({ D: "d/d" }).look, 0)[4], /keeps dark eyes/);
+  assert.match(captionsFor(plan({ M: "m/m" }).look)[4], /no glittering ring/);
+  assert.match(captionsFor(plan({ A: "a/a" }).look)[1], /cannot make melanin/);
+});
+
+test("every one of the 2187 genotypes builds a plan whose cells stay on the body", () => {
+  const states = LOCI.map(({ dominant: d, recessive: r }) => [`${d}/${d}`, `${d}/${r}`, `${r}/${r}`]);
+  const point = [0, 0, 0];
+  let count = 0;
+  const visit = (index, genotype) => {
+    if (index === LOCI.length) {
+      const made = buildPlan(genotype, { seed: count + 1, freckles: 0.5, density: 0.03 });
+      for (const cell of made.cells) {
+        for (const t of [0.3, 1]) {
+          const { s, v, alpha, fill } = cellState(cell, t);
+          if (cell.where === "fin") finPoint(s, v, true, point); else bodyFrame(s, v * cell.side, point, null);
+          assert.ok(point.every(Number.isFinite) && s > 0 && s < 1);
+          assert.ok(alpha >= 0 && alpha <= 1 && fill >= 0 && fill <= 1);
+        }
+      }
+      assert.equal(describePlan(made).rows.every(([, text]) => typeof text === "string" && text), true);
+      count++;
+      return;
+    }
+    for (const pair of states[index]) visit(index + 1, { ...genotype, [LOCI[index].id]: pair });
+  };
+  visit(0, {});
+  assert.equal(count, 2187);
+});

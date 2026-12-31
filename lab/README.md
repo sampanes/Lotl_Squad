@@ -1,0 +1,41 @@
+# Lab
+
+Prototypes that are not part of the website.
+
+## Embryo color viewer
+
+`embryo/` plays how pigment cells spread over a late axolotl embryo for any genotype.
+
+- `genetics/morph-rules.mjs` (the rules engine) says what each cell type can do for a genotype.
+- `embryo/plan.mjs` turns that into a storyboard of example cells: where each starts, where it stops and when.
+- `embryo/shape.mjs` is the body, drawn by code. It is a stand-in shape, not an anatomical model.
+- `embryo/main.mjs` and `embryo/index.html` draw and control it with three.js.
+
+### Open it
+
+Build one file that opens straight from disk:
+
+    node lab/build-single.mjs <output.html>
+
+Or serve this repository folder with any static server and visit `/lab/embryo/`.
+
+Both load three.js 0.170 from jsDelivr, so they need an internet connection.
+
+Links can set the starting state, for example `?preset=dirty-lucy&t=0.6&pause=1&view=top`.
+Presets: `wild`, `lucy`, `dirty-lucy`, `golden`, `white-albino`, `melanoid`, `copper`, `axanthic`, `mac`, `gfp-lucy`.
+Views: `side`, `top`, `close`. `still=1` stops the slow camera sway. `freckles=0..1`, `seed=<n>` and `blue=1` are also read.
+
+### Test it
+
+    node --test lab/embryo/plan.test.mjs
+
+### What is evidence and what is an example
+
+The order of events follows Epperlein and Löfberg (1984, 1990) and Frost and colleagues (1984): dark cells leave the neural crest first and spread evenly, yellow cells gather in groups and then fade the dark cells around them into transverse bars, and shiny cells appear well into the larval stage. The white (Lucy) behavior follows Woodcock and colleagues (2017).
+
+Everything else is an example and is labeled as one on the page:
+
+- Where each cell lands comes from a seed, never from the genes.
+- The Lucy freckles dial is illustrative. No modeled locus sets freckle count.
+- Colors are uncalibrated. Copper, hypomelanistic and axanthic shades need reference photos.
+- An axanthic is drawn without bars because whether bars form without yellow pigment is not established here.
