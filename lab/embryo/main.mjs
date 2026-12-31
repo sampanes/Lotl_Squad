@@ -71,6 +71,7 @@ const VIEWS = {
   side: { from: [-0.3, 0.33, 0.9], target: [0, -0.32, 0], fit: 1 },
   top: { from: [0, 0.96, 0.28], target: [0, 0, 0.25], fit: 1.02 },
   close: { from: [-0.3, 0.46, 0.84], target: [-0.75, 0.16, 0.3], distance: 2.7 },
+  gills: { from: [-0.42, 0.5, 0.76], target: [-1.3, 0.45, 0.6], distance: 3.1 },
 };
 const UPRIGHT = new THREE.Vector3(0, 1, 0);
 let userMovedCamera = false;
@@ -159,10 +160,10 @@ const bodyMaterial = new THREE.ShaderMaterial({
     float twig = 1.0 - abs(2.0 * cloud(bend * 3.4 + 21.0) - 1.0);
     float vessel = smoothstep(0.9, 0.985, trunk) + 0.55 * smoothstep(0.93, 0.99, twig);
     float bloodArea = max(yolk, 0.3 * smoothstep(1.0, 1.5, around) * smoothstep(0.16, 0.24, s) * (1.0 - smoothstep(0.55, 0.8, s)));
-    base = mix(base, vec3(0.8, 0.2, 0.2), clamp(vessel, 0.0, 1.0) * bloodArea * (0.5 + 0.12 * beat));
+    base = mix(base, vec3(0.8, 0.2, 0.2), clamp(vessel, 0.0, 1.0) * bloodArea * (0.515 + 0.09 * beat));
     // The heart, low behind the head.
     vec2 toHeart = vec2((s - 0.205) * 9.0, around - 2.72);
-    base = mix(base, vec3(0.86, 0.16, 0.2), exp(-dot(toHeart, toHeart) * 9.0) * (0.45 + 0.4 * beat));
+    base = mix(base, vec3(0.86, 0.16, 0.2), exp(-dot(toHeart, toHeart) * 9.0) * (0.5 + 0.3 * beat));
     // Muscle blocks along the flank.
     float flank = smoothstep(0.3, 0.55, around) * (1.0 - smoothstep(1.2, 1.7, around))
       * smoothstep(0.2, 0.26, s) * (1.0 - smoothstep(0.9, 0.98, s));
@@ -377,7 +378,16 @@ const eyeMaterial = new THREE.ShaderMaterial({
   }`,
 });
 
-const gillShared = { ...light, uFlush: { value: 0 }, uSprout: { value: 0 } };
+const gillShared = {
+  ...light, uFlush: { value: 0 }, uSprout: { value: 0 }, uShade: { value: 0 }, uShadeTint: { value: new THREE.Vector3() },
+};
+
+/** How far a point at height y up a gill stalk drifts sideways; the gills and the cells on them share it. */
+const GILL_SWAY = `
+  uniform float uTime;
+  vec2 gillSway(float y, float phase) {
+    return y * y * vec2(0.07 * sin(uTime * 1.5 + y * 2.6 + phase), 0.09 * cos(uTime * 1.15 + y * 2.1 + phase * 1.7));
+  }`;
 
 /** The real model's gills: a stalk with feathery filaments that sway and flush with blood. */
 function gillMaterial(phase) {
@@ -386,20 +396,19 @@ function gillMaterial(phase) {
     defines: { THIN: 1 },
     side: THREE.DoubleSide,
     vertexShader: `
-    attribute float fringe;
-    uniform float uTime;
+    attribute float fringe;${GILL_SWAY}
     uniform float uSprout;
     uniform float uPhase;
     varying vec3 vNormal;
     varying vec3 vView;
     varying vec2 vSurface;
     varying float vFringe;
+    varying float vHeight;
     void main() {
       vec3 p = position;
+      vHeight = position.y;
       p.xz *= mix(1.0, 0.12 + 0.88 * uSprout, step(0.001, fringe));
-      float reach = p.y * p.y;
-      p.x += 0.07 * reach * sin(uTime * 1.5 + p.y * 2.6 + uPhase);
-      p.z += 0.09 * reach * cos(uTime * 1.15 + p.y * 2.1 + uPhase * 1.7);
+      p.xz += gillSway(p.y, uPhase);
       p.xz += fringe * 0.035 * vec2(sin(uTime * 3.1 + p.y * 13.0 + uPhase), cos(uTime * 2.6 + p.y * 11.0 + uPhase));
       vFringe = fringe;
       vSurface = vec2(0.0);
@@ -410,12 +419,21 @@ function gillMaterial(phase) {
     }`,
     fragmentShader: `${TISSUE_LIGHT}
     uniform float uFlush;
+    uniform float uShade;
+    uniform vec3 uShadeTint;
     varying float vFringe;
+    varying float vHeight;
     void main() {
-      vec3 pale = vec3(0.95, 0.87, 0.83);
-      vec3 stalk = mix(pale, vec3(1.0, 0.74, 0.73), uFlush);
+      // The stalk leaves the head as plain skin and turns pinker toward its tip.
+      vec3 pale = vec3(0.95, 0.875, 0.82);
+      vec3 stalk = mix(pale, vec3(1.0, 0.74, 0.73), uFlush * (0.15 + 0.85 * smoothstep(0.0, 0.8, vHeight)));
       vec3 feather = mix(pale, mix(vec3(0.9, 0.24, 0.32), vec3(1.0, 0.52, 0.52), vFringe * 0.7), uFlush);
-      gl_FragColor = vec4(lit(mix(stalk, feather, step(0.001, vFringe))), 1.0);
+      // Pigment in the skin of the filaments dulls the red of the blood under it.
+      feather *= mix(vec3(1.0), uShadeTint * 2.2 + 0.25, uShade * 0.6);
+      vec3 n = normalize(vNormal);
+      if (!gl_FrontFacing) n = -n;
+      float wet = pow(max(dot(n, normalize(uKey + vView)), 0.0), 60.0) * mix(0.38, 0.1, uBlue);
+      gl_FragColor = vec4(lit(mix(stalk, feather, step(0.001, vFringe))) + wet, 1.0);
     }`,
   });
 }
@@ -436,6 +454,21 @@ const gillGeometries = GILL_PARTS.map(part => {
   return geometry;
 });
 
+/** Center line and radius of a stalk at fraction s of the way up it, in the gill's own frame. */
+function stalkAt(order, s, out) {
+  const rings = GILL_PARTS[order].stalk;
+  const y = s * rings[rings.length - 1][0];
+  let i = 1;
+  while (i < rings.length - 1 && rings[i][0] < y) i++;
+  const a = rings[i - 1], b = rings[i];
+  const k = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0])));
+  out.y = y;
+  out.x = a[1] + (b[1] - a[1]) * k;
+  out.z = a[2] + (b[2] - a[2]) * k;
+  out.r = a[3] + (b[3] - a[3]) * k;
+  return out;
+}
+
 const embryo = new THREE.Group();
 scene.add(embryo);
 {
@@ -447,7 +480,7 @@ scene.add(embryo);
 const crest = buildCrest();
 embryo.add(crest);
 
-const GILL_LENGTH = 0.6;
+const GILL_LENGTH = 0.92;
 const gills = [];
 {
   const point = [0, 0, 0], out = [0, 0, 0];
@@ -464,16 +497,17 @@ const gills = [];
       bodyFrame(spot.s, spot.phi * side, point, out);
       // Start from the pose the gills have on the model, swept back the way a hatchling
       // carries them. The far side is the mirror image.
-      const axis = new THREE.Vector3(part.axis[0] + 0.9, part.axis[1] - 0.15, part.axis[2] * side).normalize();
+      const axis = new THREE.Vector3(part.axis[0] + 0.6, part.axis[1] - 0.1, part.axis[2] * side).normalize();
       const hang = new THREE.Vector3(part.hang[0], part.hang[1], part.hang[2] * side);
       hang.addScaledVector(axis, -hang.dot(axis)).normalize();
       const third = new THREE.Vector3().crossVectors(hang, axis).multiplyScalar(side);
-      const gill = new THREE.Mesh(gillGeometries[order], gillMaterial(order * 1.9 + (side > 0 ? 0 : 0.8)));
+      const phase = order * 1.9 + (side > 0 ? 0 : 0.8);
+      const gill = new THREE.Mesh(gillGeometries[order], gillMaterial(phase));
       gill.matrixAutoUpdate = false;
       gill.frustumCulled = false;
       gill.userData = {
-        origin: new THREE.Vector3(...point).addScaledVector(new THREE.Vector3(...out), -0.06),
-        hang, axis, third, length: GILL_LENGTH * part.length,
+        origin: new THREE.Vector3(...point).addScaledVector(new THREE.Vector3(...out), -0.1),
+        hang, axis, third, phase, length: GILL_LENGTH * part.length, size: 0,
       };
       embryo.add(gill);
       gills.push(gill);
@@ -518,10 +552,16 @@ const cellSheet = new THREE.TextureLoader().load(CELL_SHEET, () => { dirty = tru
 cellSheet.anisotropy = 4;
 const cellUniforms = { ...light, uSheet: { value: cellSheet } };
 
-/** Each cell is a flat card on the skin showing one tile of the sprite sheet. */
+/**
+ * Each cell is a card on the skin showing one tile of the sprite sheet.
+ * On a gill stalk the card bends around the stalk and sways with the gill.
+ */
 const CELL_VERTEX = `
   attribute vec3 aTint;
   attribute vec4 aLook;
+  attribute vec4 aGillX;
+  attribute vec4 aGillZ;
+  attribute float aRound;${GILL_SWAY}
   varying vec2 vSheet;
   varying vec3 vTint;
   varying vec4 vLook;
@@ -529,17 +569,34 @@ const CELL_VERTEX = `
   varying vec3 vAcross;
   varying vec3 vAlong;
   varying vec3 vView;
+  vec3 swing(vec3 v, vec3 axis, float angle) {
+    return v * cos(angle) + cross(axis, v) * sin(angle) + axis * dot(axis, v) * (1.0 - cos(angle));
+  }
   void main() {
     vTint = aTint;
     vLook = aLook;
     float pick = fract(aLook.w * 7.31);
     float tile = aLook.z < 0.5 ? floor(pick * 8.0) : aLook.z < 1.5 ? 8.0 + floor(pick * 4.0) : 12.0 + floor(pick * 4.0);
     vSheet = vec2((mod(tile, 4.0) + uv.x) / 4.0, 1.0 - (floor(tile / 4.0) + 1.0 - uv.y) / 4.0);
-    vec4 seen = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-    mat3 turn = normalMatrix * mat3(instanceMatrix);
-    vNormal = normalize(turn * vec3(0.0, 0.0, 1.0));
-    vAcross = normalize(turn * vec3(1.0, 0.0, 0.0));
-    vAlong = normalize(turn * vec3(0.0, 1.0, 0.0));
+    vec3 across = instanceMatrix[0].xyz, along = instanceMatrix[1].xyz, facing = instanceMatrix[2].xyz;
+    vec4 placed = instanceMatrix * vec4(position, 1.0);
+    if (aRound > 0.0) {
+      vec3 center = instanceMatrix[3].xyz;
+      vec3 axis = normalize(cross(aGillZ.xyz, aGillX.xyz));
+      vec3 outward = normalize(facing);
+      vec3 offset = placed.xyz - center;
+      float angle = dot(offset, cross(axis, outward)) / aRound;
+      placed.xyz = center + axis * dot(offset, axis) + (swing(outward, axis, angle) - outward) * aRound;
+      across = swing(across, axis, angle);
+      along = swing(along, axis, angle);
+      facing = swing(facing, axis, angle);
+      vec2 drift = gillSway(aGillX.w, aGillZ.w);
+      placed.xyz += aGillX.xyz * drift.x + aGillZ.xyz * drift.y;
+    }
+    vec4 seen = modelViewMatrix * placed;
+    vNormal = normalize(normalMatrix * facing);
+    vAcross = normalize(normalMatrix * across);
+    vAlong = normalize(normalMatrix * along);
     vView = normalize(-seen.xyz);
     gl_Position = projectionMatrix * seen;
   }`;
@@ -609,12 +666,18 @@ let cellMeshes = [];
 let dirty = true;
 
 function instanced(cells, material, order) {
-  const geometry = new THREE.PlaneGeometry(1, 1);
+  // Split into a few strips so a card can bend around a gill stalk.
+  const geometry = new THREE.PlaneGeometry(1, 1, 4, 4);
   const room = Math.max(1, cells.length);
   const tint = new Float32Array(room * 3);
   cells.forEach((cell, i) => tint.set(cell.tint, i * 3));
   geometry.setAttribute("aTint", new THREE.InstancedBufferAttribute(tint, 3));
   geometry.setAttribute("aLook", new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
+  // Gill cells only. aGillX and aGillZ: the gill's two sideways directions at its current size,
+  // with the cell's height up the stalk and the gill's sway phase. aRound: the stalk's radius there.
+  geometry.setAttribute("aGillX", new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
+  geometry.setAttribute("aGillZ", new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
+  geometry.setAttribute("aRound", new THREE.InstancedBufferAttribute(new Float32Array(room), 1));
   const mesh = new THREE.InstancedMesh(geometry, material, room);
   mesh.count = cells.length;
   mesh.visible = cells.length > 0;
@@ -624,12 +687,13 @@ function instanced(cells, material, order) {
   return mesh;
 }
 
-const cellPoint = [0, 0, 0], cellOut = [0, 0, 0], cellNow = {};
+const cellPoint = [0, 0, 0], cellOut = [0, 0, 0], cellNow = {}, stalkNow = {};
 
 function placeCells(mesh, t) {
   const cells = mesh.userData.cells;
   const matrix = mesh.instanceMatrix.array;
-  const look = mesh.geometry.attributes.aLook.array;
+  const { aLook, aGillX, aGillZ, aRound } = mesh.geometry.attributes;
+  const look = aLook.array;
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
     cellState(cell, t, cellNow);
@@ -639,10 +703,30 @@ function placeCells(mesh, t) {
     look[i * 4 + 1] = cellNow.fill;
     look[i * 4 + 2] = cell.type;
     look[i * 4 + 3] = cell.seed;
+    aRound.array[i] = 0;
     if (alpha < 0.004) { matrix.fill(0, at, at + 15); matrix[at + 15] = 1; continue; }
     const s = Math.min(0.998, Math.max(0.002, cellNow.s));
     let nx = 0, ny = 0, nz = cell.side;
-    if (cell.where === "fin") {
+    let span = cell.size * (cell.type === IRIDOPHORE ? 1.8 : cell.type === XANTHOPHORE ? 1.35 : 1.5);
+    let lift = cell.type === IRIDOPHORE ? 0.012 : 0.008;
+    if (cell.where === "gill") {
+      const { origin, hang, axis, third, phase, length, size } = gills[(cell.side > 0 ? 0 : 3) + cell.gill].userData;
+      stalkAt(cell.gill, s, stalkNow);
+      const aroundX = Math.cos(cellNow.v), aroundZ = Math.sin(cellNow.v);
+      nx = hang.x * aroundX + third.x * aroundZ;
+      ny = hang.y * aroundX + third.y * aroundZ;
+      nz = hang.z * aroundX + third.z * aroundZ;
+      const reach = (stalkNow.r + 0.004) * size;
+      cellPoint[0] = origin.x + (hang.x * stalkNow.x + axis.x * stalkNow.y + third.x * stalkNow.z) * size + nx * reach;
+      cellPoint[1] = origin.y + (hang.y * stalkNow.x + axis.y * stalkNow.y + third.y * stalkNow.z) * size + ny * reach;
+      cellPoint[2] = origin.z + (hang.z * stalkNow.x + axis.z * stalkNow.y + third.z * stalkNow.z) * size + nz * reach;
+      // Cells keep pace with the gill as it grows, and never wrap all the way around it.
+      lift *= size / length;
+      aRound.array[i] = reach + lift;
+      span = Math.min(span * (0.3 + 0.7 * size / length), 4.4 * (reach + lift));
+      aGillX.array.set([hang.x * size, hang.y * size, hang.z * size, stalkNow.y], i * 4);
+      aGillZ.array.set([third.x * size, third.y * size, third.z * size, phase], i * 4);
+    } else if (cell.where === "fin") {
       finPoint(s, cellNow.v, true, cellPoint);
       cellPoint[2] = cell.side * 0.005;
     } else {
@@ -655,16 +739,14 @@ function placeCells(mesh, t) {
     tx /= length; ty /= length; tz /= length;
     const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
     const spin = cell.seed * 6.2832;
-    const span = cell.size * (cell.type === IRIDOPHORE ? 1.8 : cell.type === XANTHOPHORE ? 1.35 : 1.5);
     const cos = Math.cos(spin) * span, sin = Math.sin(spin) * span;
-    const lift = cell.type === IRIDOPHORE ? 0.012 : 0.008;
     matrix[at] = tx * cos + bx * sin; matrix[at + 1] = ty * cos + by * sin; matrix[at + 2] = tz * cos + bz * sin; matrix[at + 3] = 0;
     matrix[at + 4] = bx * cos - tx * sin; matrix[at + 5] = by * cos - ty * sin; matrix[at + 6] = bz * cos - tz * sin; matrix[at + 7] = 0;
     matrix[at + 8] = nx * span; matrix[at + 9] = ny * span; matrix[at + 10] = nz * span; matrix[at + 11] = 0;
     matrix[at + 12] = cellPoint[0] + nx * lift; matrix[at + 13] = cellPoint[1] + ny * lift; matrix[at + 14] = cellPoint[2] + nz * lift; matrix[at + 15] = 1;
   }
   mesh.instanceMatrix.needsUpdate = true;
-  mesh.geometry.attributes.aLook.needsUpdate = true;
+  for (const attribute of [aLook, aGillX, aGillZ, aRound]) attribute.needsUpdate = true;
 }
 
 function rebuild() {
@@ -678,6 +760,7 @@ function rebuild() {
   embryo.add(...cellMeshes);
   light.uGfp.value = plan.gfp ? 1 : 0;
   eyeUniforms.uOcularTint.value.set(...plan.eye.ocularTint);
+  gillShared.uShadeTint.value.set(...plan.gills.tint);
   renderGenes();
   renderReadout();
   dirty = true;
@@ -888,20 +971,23 @@ function fitView() {
 }
 
 function applyTime() {
-  for (const mesh of cellMeshes) placeCells(mesh, state.t);
   const eye = eyeState(plan, state.t);
   eyeUniforms.uOcular.value = eye.ocular;
   eyeUniforms.uIris.value = eye.iris;
-  const gill = gillState(state.t);
+  const gill = gillState(state.t, plan);
   gillShared.uFlush.value = gill.flush;
+  gillShared.uShade.value = gill.shade;
   gillShared.uSprout.value = smooth((gill.growth - 0.3) / 0.6);
   for (const mesh of gills) {
-    const { origin, hang, axis, third, length } = mesh.userData;
-    const size = length * (0.1 + 0.9 * gill.growth);
+    const spot = mesh.userData;
+    const { origin, hang, axis, third } = spot;
+    const size = spot.size = spot.length * (0.1 + 0.9 * gill.growth);
     mesh.matrix.makeBasis(hang.clone().multiplyScalar(size), axis.clone().multiplyScalar(size), third.clone().multiplyScalar(size));
     mesh.matrix.setPosition(origin);
     mesh.matrixWorldNeedsUpdate = true;
   }
+  // After the gills: a cell on a stalk needs the gill's current size.
+  for (const mesh of cellMeshes) placeCells(mesh, state.t);
   crest.material.opacity = 0.85 * smooth(state.t / 0.03) * (1 - smooth((state.t - 0.14) / 0.4));
   drawEye(eye);
   renderTimeline();

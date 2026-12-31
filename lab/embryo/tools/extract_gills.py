@@ -7,6 +7,12 @@ Each gill (stalk from the body mesh plus its feathery filaments) is moved into
 its own frame: the root at the origin, the stalk along +Y with length 1 and
 the filaments mostly toward +X. The viewer mirrors them for the other side.
 Positions are stored as 16-bit integers to keep the file small.
+
+The filaments are the model's own. Its stalks are square beams of a few dozen
+polygons, so each is rebuilt as a smooth round stalk with the same length and
+taper, and every filament is moved to sprout from the new surface. That gives
+pigment cells something to sit on; the measured profile is written out as
+"stalk" (rings of height, center x, center z, radius) for the viewer to use.
 """
 import base64
 import json
@@ -20,6 +26,8 @@ SOURCE = ROOT / "assets" / "axolotl" / "axolotl-animated.glb"
 TARGET = ROOT / "lab" / "embryo" / "assets" / "gills.mjs"
 ROWS = ("top", "middle", "bottom")
 RANGE = 2.0  # local coordinates are stored as value / RANGE * 32767
+AROUND = 16  # sides of a rebuilt stalk
+STATIONS = 10  # places along a stalk where its width is measured
 
 raw = SOURCE.read_bytes()
 json_length = struct.unpack_from("<I", raw, 12)[0]
@@ -75,6 +83,51 @@ def components(count, triangles):
     return np.array([find(i) for i in range(count)])
 
 
+def slice_extent(local, triangles, y):
+    """Where the plane at height y cuts a stalk: x min, x max, z min, z max."""
+    cut = []
+    for tri in triangles:
+        for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+            ya, yb = local[a, 1], local[b, 1]
+            if (ya - y) * (yb - y) < 0:
+                cut.append(local[a] + (local[b] - local[a]) * (y - ya) / (yb - ya))
+    cut = np.array(cut)
+    return cut[:, 0].min(), cut[:, 0].max(), cut[:, 2].min(), cut[:, 2].max()
+
+
+def round_stalk(local, triangles):
+    """Rebuild a square stalk as a round one: its rings, new vertices and triangles.
+
+    Each ring sits at the middle of the beam, with the mean of its half width and
+    half thickness as radius. A ring is (y, center x, center z, radius).
+    """
+    top = local[:, 1].max()
+    profile = []
+    for y in np.linspace(0.06, top - 0.03, STATIONS):
+        x0, x1, z0, z1 = slice_extent(local, triangles, y)
+        radius = (x1 - x0 + z1 - z0) / 4
+        if profile:
+            radius = min(radius, profile[-1][3])
+        profile.append((float(y), float((x0 + x1) / 2), float((z0 + z1) / 2), float(radius)))
+    # Flare the base and start it inside the head, so the stalk grows out of the skin
+    # and its open end never shows.
+    first = profile[0]
+    rings = [(-0.14, first[1], first[2], first[3] * 1.5), (-0.02, first[1], first[2], first[3] * 1.12)] + profile
+    points, faces = [], []
+    for y, cx, cz, radius in rings:
+        for k in range(AROUND):
+            angle = 2 * np.pi * k / AROUND
+            points.append((cx + radius * np.cos(angle), y, cz + radius * np.sin(angle)))
+    for ring in range(len(rings) - 1):
+        for k in range(AROUND):
+            a, b = ring * AROUND + k, ring * AROUND + (k + 1) % AROUND
+            faces += [(a, a + AROUND, b), (b, a + AROUND, b + AROUND)]
+    last, tip = (len(rings) - 1) * AROUND, len(points)
+    points.append((profile[-1][1], top, profile[-1][2]))
+    faces += [(last + k, tip, last + (k + 1) % AROUND) for k in range(AROUND)]
+    return rings, np.array(points), np.array(faces)
+
+
 body, filaments = mesh(0), mesh(1)
 parts = []
 longest = None
@@ -108,6 +161,8 @@ for row in ROWS:
         local = offsets @ frame
         start = sum(len(p) for p in points)
         if kind == 0:
+            profile, local, triangles = round_stalk(local, triangles)
+            stalk_count = len(local)
             reach = np.zeros(len(local))
         else:
             # Each filament is its own connected piece: 0 where it meets the stalk, 1 at its tip.
@@ -117,6 +172,14 @@ for row in ROWS:
             for g in np.unique(group):
                 members = group == g
                 anchor = local[members][np.argmin(off_axis[members])]
+                # Move a filament whose root would hang in the water onto the round stalk.
+                heights = [station[0] for station in profile]
+                cx, cz, radius = (np.interp(anchor[1], heights, [station[k] for station in profile]) for k in (1, 2, 3))
+                away = np.array([anchor[0] - cx, 0.0, anchor[2] - cz])
+                gap = np.linalg.norm(away) - 0.9 * radius
+                if gap > 0:
+                    local[members] -= away / np.linalg.norm(away) * gap
+                    anchor = local[members][np.argmin(off_axis[members])]
                 distance = np.linalg.norm(local[members] - anchor, axis=1)
                 reach[members] = distance / max(distance.max(), 1e-9)
         points.append(local)
@@ -132,17 +195,23 @@ for row in ROWS:
         "axis": [round(float(v), 4) for v in (-axis_y[2], axis_y[1], axis_y[0])],
         "hang": [round(float(v), 4) for v in (-axis_x[2], axis_x[1], axis_x[0])],
         "vertices": int(len(points)),
-        "stalkVertices": int(len(pieces[0][0])),
+        "stalkVertices": int(stalk_count),
+        "stalk": [[round(value, 4) for value in row] for row in profile],
         "positions": encode(np.round(points / RANGE * 32767).astype("<i2")),
         "fringe": encode(np.round(fringe * 255).astype(np.uint8)),
         "indices": encode(faces.astype("<u2")),
     })
-    print(f"{row}: {len(points)} vertices ({len(pieces[0][0])} stalk), {len(faces)} triangles, "
+    print(f"{row}: {len(points)} vertices ({stalk_count} stalk), {len(faces)} triangles, "
           f"bounds {points.min(axis=0).round(2)} to {points.max(axis=0).round(2)}")
 
 TARGET.parent.mkdir(parents=True, exist_ok=True)
+# Lists of numbers go on one line each; everything else gets a line of its own.
+listing = json.dumps(parts, indent=1)
+for part in parts:
+    for key in ("axis", "hang", "stalk"):
+        listing = listing.replace(json.dumps(part[key], indent=1).replace("\n", "\n  "), json.dumps(part[key]), 1)
 TARGET.write_text(
     "// Generated by lab/embryo/tools/extract_gills.py from assets/axolotl/axolotl-animated.glb. Do not edit.\n"
     f"export const GILL_RANGE = {RANGE};\n"
-    f"export const GILL_PARTS = {json.dumps(parts, indent=1)};\n", encoding="utf-8", newline="\n")
+    f"export const GILL_PARTS = {listing};\n", encoding="utf-8", newline="\n")
 print("wrote", TARGET.relative_to(ROOT), TARGET.stat().st_size, "bytes")

@@ -8,6 +8,8 @@
  * evenly, yellow cells gather in groups and then push the dark cells into
  * transverse bars, and shiny cells appear well into the larval stage.
  * Exact cell positions are examples from a seed, never a prediction.
+ * Cells on the gill stalks follow the same rules as the skin, but how many
+ * settle there and when is an example, not something the papers report.
  */
 
 import { evaluateGenotype } from "../../genetics/morph-rules.mjs";
@@ -186,8 +188,50 @@ export function buildPlan(genotype, options = {}) {
     });
   }
 
+  // Gill stalks take the same cells as the skin around them, once the gills have grown.
+  // For these cells s is the way up the stalk and v the angle around it, measured from
+  // the side the filaments hang from.
+  const stalkSpot = () => {
+    const v = 0.7 + random() * (2 * Math.PI - 1.4);
+    return { gill: Math.floor(random() * 3), s0: 0.03, s: 0.03 + 0.82 * random() ** 1.2, v0: v, v };
+  };
+  if (!white) {
+    const darkOnGills = Math.round(260 * density * (evenDark ? 1.45 : 1));
+    for (let made = 0; made < darkOnGills; made++) {
+      const spot = stalkSpot();
+      const birth = 0.5 + random() * 0.08;
+      add(MELANOPHORE, "gill", {
+        ...spot, birth, depart: birth + 0.01, arrive: birth + 0.1 + 0.14 * spot.s + 0.05 * random(),
+        pigment: melanin.fill, pigmentAt: birth - 0.2, pigmentSpan: 0.14,
+        tint: melanin.tint, size: 0.072 + random() * 0.028,
+      });
+    }
+    const yellowOnGills = Math.round(170 * density * yellowShare);
+    for (let made = 0; made < yellowOnGills; made++) {
+      const spot = stalkSpot();
+      const birth = 0.56 + random() * 0.06;
+      add(XANTHOPHORE, "gill", {
+        ...spot, birth, depart: birth + 0.01, arrive: birth + 0.08 + 0.1 * spot.s + 0.03 * random(),
+        pigment: yellowMade ? 1 : 0, pigmentAt: birth - 0.1, pigmentSpan: 0.08,
+        tint: YELLOW_TINT, size: 0.058 + random() * 0.02,
+      });
+    }
+  }
+  // A white animal keeps its few shiny cells on the head, which is where the gills are,
+  // so the stalks get the same share as the skin beside them.
+  const shinyOnGills = Math.round(220 * density * (restricted ? shine * 0.92 / 0.28 : shine));
+  for (let made = 0; made < shinyOnGills; made++) {
+    const spot = stalkSpot();
+    const birth = 0.845 + random() * 0.12;
+    add(IRIDOPHORE, "gill", {
+      ...spot, s0: spot.s, birth, depart: birth, arrive: birth + 0.001,
+      pigment: 1, pigmentAt: birth, pigmentSpan: 0.02, tint: SHINE_TINT, size: 0.045 + random() * 0.025,
+    });
+  }
+
   return {
     genotype: report.genotype, look, traits: report.traits, notes: report.notes, cells,
+    gills: { shade: white ? 0 : melanin.fill * (evenDark ? 1 : 0.75), tint: melanin.tint },
     eye: {
       ocular: look.ocularMelanin === "absent" ? 0 : 1,
       ocularTint: look.ocularMelanin === "present-appearance-uncertain" ? [0.3, 0.17, 0.1] : [0.03, 0.03, 0.04],
@@ -220,9 +264,16 @@ export function eyeState(plan, t) {
   };
 }
 
-/** Gill buds lengthen, then flush pink with blood whatever the color genes say. */
-export function gillState(t) {
-  return { growth: ease((t - 0.3) / 0.5), flush: ease((t - 0.55) / 0.35) };
+/**
+ * Gill buds lengthen, then flush pink with blood whatever the color genes say.
+ * Where the animal makes melanin on its skin, that pigment then dulls the red.
+ */
+export function gillState(t, plan) {
+  return {
+    growth: ease((t - 0.3) / 0.5),
+    flush: ease((t - 0.55) / 0.35),
+    shade: (plan ? plan.gills.shade : 0) * ease((t - 0.55) / 0.3),
+  };
 }
 
 export function stageIndex(t) {

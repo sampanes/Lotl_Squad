@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { LOCI, referenceGenotype } from "../../genetics/morph-rules.mjs";
 import {
-  IRIDOPHORE, MELANOPHORE, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan, eyeState,
+  IRIDOPHORE, MELANOPHORE, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan, eyeState, gillState,
 } from "./plan.mjs";
 import { bodyFrame, finPoint } from "./shape.mjs";
 
@@ -11,6 +11,7 @@ const plan = (overrides = {}, options = {}) => buildPlan(referenceGenotype(overr
 const ofType = (made, type) => made.cells.filter(cell => cell.type === type);
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const endOf = cell => cellState(cell, 1);
+const onGills = (made, type) => ofType(made, type).filter(cell => cell.where === "gill");
 
 test("the same seed gives the same example pattern, and a new seed changes it", () => {
   assert.deepEqual(plan().cells, plan().cells);
@@ -51,7 +52,8 @@ test("white: cells stall near the back and never finish, but the eye stays dark 
     const end = endOf(cell);
     assert.ok(end.v < 0.25 && end.alpha === 0 && end.fill === 0);
   }
-  assert.ok(ofType(made, IRIDOPHORE).length < ofType(plan(), IRIDOPHORE).length / 4);
+  const onSkin = cell => cell.where !== "gill";
+  assert.ok(ofType(made, IRIDOPHORE).filter(onSkin).length < ofType(plan(), IRIDOPHORE).filter(onSkin).length / 4);
   assert.deepEqual(eyeState(made, 1), { ocular: 1, iris: 1 });
   assert.equal(made.bars, false);
 });
@@ -97,6 +99,37 @@ test("axanthic: yellow cells hold no yellow; the laboratory line also loses shin
   assert.equal(laboratory.eye.iris, 0);
 });
 
+test("gill stalks take the same cells as the skin, after the gills have grown", () => {
+  const wild = plan();
+  for (const type of [MELANOPHORE, XANTHOPHORE, IRIDOPHORE]) {
+    const cells = onGills(wild, type);
+    assert.ok(cells.length > 20);
+    assert.equal(new Set(cells.map(cell => `${cell.side}:${cell.gill}`)).size, 6);
+    for (const cell of cells) {
+      const end = endOf(cell);
+      assert.ok(cell.birth >= 0.5 && end.alpha === 1 && end.fill === 1 && end.s > 0 && end.s < 0.9);
+    }
+  }
+  assert.ok(Math.min(...onGills(wild, IRIDOPHORE).map(cell => cell.birth)) > 0.84);
+  const lucy = plan({ D: "d/d" }, { freckles: 1 });
+  assert.equal(onGills(lucy, MELANOPHORE).length + onGills(lucy, XANTHOPHORE).length, 0);
+  assert.ok(onGills(lucy, IRIDOPHORE).length > 0);
+  assert.ok(onGills(lucy, IRIDOPHORE).length < onGills(wild, IRIDOPHORE).length);
+  assert.equal(onGills(plan({ M: "m/m" }), IRIDOPHORE).length, 0);
+  const albino = plan({ A: "a/a" });
+  assert.ok(onGills(albino, MELANOPHORE).length > 20 && onGills(albino, MELANOPHORE).every(cell => endOf(cell).fill === 0));
+  assert.ok(onGills(albino, XANTHOPHORE).every(cell => endOf(cell).fill === 1));
+});
+
+test("skin pigment dulls the red of the gills only where the animal makes melanin on its skin", () => {
+  assert.ok(gillState(1, plan()).shade > 0.5);
+  assert.ok(gillState(1, plan({ M: "m/m" })).shade > gillState(1, plan()).shade);
+  assert.equal(gillState(0.5, plan()).shade, 0);
+  assert.equal(gillState(1, plan({ A: "a/a" })).shade, 0);
+  assert.equal(gillState(1, plan({ D: "d/d" })).shade, 0);
+  assert.deepEqual(gillState(1), { growth: 1, flush: 1, shade: 0 });
+});
+
 test("copper changes the pigment color, and albino hides it", () => {
   const dark = made => ofType(made, MELANOPHORE)[0];
   assert.notDeepEqual(dark(plan({ Cu: "cu/cu" })).tint, dark(plan()).tint);
@@ -131,7 +164,9 @@ test("every one of the 2187 genotypes builds a plan whose cells stay on the body
       for (const cell of made.cells) {
         for (const t of [0.3, 1]) {
           const { s, v, alpha, fill } = cellState(cell, t);
-          if (cell.where === "fin") finPoint(s, v, true, point); else bodyFrame(s, v * cell.side, point, null);
+          if (cell.where === "gill") assert.ok([0, 1, 2].includes(cell.gill) && v > 0 && v < 2 * Math.PI);
+          else if (cell.where === "fin") finPoint(s, v, true, point);
+          else bodyFrame(s, v * cell.side, point, null);
           assert.ok(point.every(Number.isFinite) && s > 0 && s < 1);
           assert.ok(alpha >= 0 && alpha <= 1 && fill >= 0 && fill <= 1);
         }

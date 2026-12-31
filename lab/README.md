@@ -23,13 +23,13 @@ Both load three.js 0.170 from jsDelivr, so they need an internet connection.
 
 Links can set the starting state, for example `?preset=dirty-lucy&t=0.6&pause=1&view=top`.
 Presets: `wild`, `lucy`, `dirty-lucy`, `golden`, `white-albino`, `melanoid`, `copper`, `axanthic`, `mac`, `gfp-lucy`.
-Views: `side`, `top`, `close`. `still=1` stops the slow camera sway. `freckles=0..1`, `seed=<n>` and `blue=1` are also read.
+Views: `side`, `top`, `close`, `gills`. `still=1` stops the slow camera sway. `freckles=0..1`, `seed=<n>` and `blue=1` are also read.
 
 ### Art
 
 `embryo/assets/` holds the two pieces of art, each stored as a module so the single-file build can carry them.
 
-- **Gills** (`gills.mjs`): the three left gills of the rigged model in `assets/axolotl/`, stalk and feathery filaments, lifted out by `tools/extract_gills.py`. The viewer mirrors them for the other side, sweeps them back and makes them sway.
+- **Gills** (`gills.mjs`): the feathery filaments of the three left gills of the rigged model in `assets/axolotl/`, lifted out by `tools/extract_gills.py`. The model's stalks are square beams of a few dozen polygons, so the tool rebuilds each one as a smooth round stalk with the same length and taper and moves the filaments onto it. The viewer mirrors the gills for the other side, sweeps them back and makes them sway.
 - **Pigment cells** (`cells.png`, `cells.mjs`): a sheet of 16 cell shapes drawn by `tools/make_cells.py`. The top of that script describes the layout and what each color channel means.
 
 To use hand-made cell art, replace `cells.png` with a picture in the same layout, then run `python lab/embryo/tools/make_cells.py --encode-only`.
@@ -53,4 +53,5 @@ Everything else is an example and is labeled as one on the page:
 - The Lucy freckles dial is illustrative. No modeled locus sets freckle count.
 - Colors are uncalibrated. Copper, hypomelanistic and axanthic shades need reference photos.
 - An axanthic is drawn without bars because whether bars form without yellow pigment is not established here.
+- Pigment cells on the gill stalks follow the same genotype rules as the skin beside them. How many settle there and when is an example; the cited papers do not describe it. The same goes for skin pigment dulling the red of the filaments.
 - The gills are the adult model's gills on an embryo-shaped body, and the blood vessels, heartbeat and light effects are decoration.
