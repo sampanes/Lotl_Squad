@@ -1,0 +1,17 @@
+{
+  "bytes": 1951228,
+  "clips": [
+    {
+      "name": "Idle",
+      "seconds": 4
+    },
+    {
+      "name": "Swim",
+      "seconds": 2
+    }
+  ],
+  "mesh_count": 2,
+  "triangles": 31557,
+  "skin_joints": 125,
+  "embedded_images": 2
+}
