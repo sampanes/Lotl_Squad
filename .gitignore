@@ -38,3 +38,4 @@ static/images/baby_*_compressed.png
 *.sqlite3.*
 client_secret*.json
 *.bak
+/lab/embryo-built.html

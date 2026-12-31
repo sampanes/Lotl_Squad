@@ -124,6 +124,15 @@ the Google steps below before enabling sign-in for visitors.
 
 ## Traffic limits and Cloudflare
 
+The experimental embryo viewer is built from the reviewed release's lab sources
+with Node: `node lab/build-single.mjs lab/embryo-built.html`. Include the
+generated file in the release manifest. It is served at `/lab/embryo/` with
+the same response bandwidth budget as static assets, a page-specific script CSP
+and a noindex header. To move it, set `LOTL_EMBRYO_PATH=/new/path/` in the
+launcher and restart. The original default address redirects to the new path
+while preserving query parameters. The generated file has to be rebuilt for
+each reviewed release.
+
 The app is designed for one Waitress process. It uses four threads, up to 48
 connections, a 20-second idle timeout and 16 KiB request body and header limits.
 Per-visitor and shared in-memory request limits allow short bursts. For static

@@ -1,4 +1,6 @@
 from datetime import timedelta
+from base64 import b64encode
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,7 @@ from identity import SignIn
 from store import PHOTOS, STATUS, current_user, db, product, setup
 
 ROOT = Path(__file__).resolve().parent
+DEFAULT_EMBRYO_PATH = '/lab/embryo/'
 PAGES = {'index': 'Lotl Squad', 'care': 'Axolotl care', 'glossary': 'Glossary of terms',
          'gallery': 'Gallery', 'rent': 'Rent'}
 ASSETS = {'web/' + photo + '.webp' for photo in PHOTOS} | {
@@ -38,9 +41,15 @@ def create_app(config=None):
         SESSION_REFRESH_EACH_REQUEST=False,
         TRUSTED_HOSTS=['lotlsquad.com', 'www.lotlsquad.com', '127.0.0.1', 'localhost'],
         TUNNEL=tunnel, LIMITS=True, MAX_CONTENT_LENGTH=guard.BODY_LIMIT,
-        PUBLIC=set(PAGES) | {'static', 'shop'},
+        PUBLIC=set(PAGES) | {'static', 'shop', 'embryo'},
+        EMBRYO_PATH=os.environ.get('LOTL_EMBRYO_PATH', DEFAULT_EMBRYO_PATH),
+        EMBRYO_FILE=ROOT / 'lab' / 'embryo-built.html',
+        EMBRYO_SCRIPT_HASHES=(),
     )
     app.config.update(config or {})
+    embryo_path = app.config['EMBRYO_PATH']
+    if not re.fullmatch(r'/(?:[a-zA-Z0-9_-]+/)+', embryo_path):
+        raise ValueError('LOTL_EMBRYO_PATH must be an absolute URL path ending with a slash.')
     if app.config['TUNNEL']:
         path = Path(app.config['DATABASE'])
         if not path.is_absolute() or path.resolve().is_relative_to(ROOT):
@@ -70,6 +79,35 @@ def create_app(config=None):
         if filename not in ASSETS:
             abort(404)
         return send_from_directory(ROOT / 'static', filename)
+
+    # The release build produces one self-contained lab HTML file. Its inline
+    # scripts are explicitly authorized by hashes scoped to this endpoint.
+    embryo_file = Path(app.config['EMBRYO_FILE'])
+    embryo_html = None
+    if embryo_file.is_file():
+        embryo_html = embryo_file.read_text(encoding='utf-8')
+        scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>', embryo_html,
+                             flags=re.DOTALL | re.IGNORECASE)
+        if len(scripts) != 2:
+            raise RuntimeError('Unexpected script layout in built embryo viewer.')
+        app.config['EMBRYO_SCRIPT_HASHES'] = tuple(
+            "'sha256-" + b64encode(sha256(script.encode('utf-8')).digest()).decode('ascii') + "'"
+            for script in scripts)
+
+    def embryo():
+        if embryo_html is None:
+            abort(404)
+        response = make_response(embryo_html)
+        response.headers['X-Robots-Tag'] = 'noindex'
+        response.add_etag()
+        return response.make_conditional(request)
+
+    app.add_url_rule(embryo_path, 'embryo', embryo)
+    if embryo_path != DEFAULT_EMBRYO_PATH:
+        def previous_embryo():
+            query = request.query_string.decode('ascii', errors='replace')
+            return redirect(embryo_path + ('?' + query if query else ''), 308)
+        app.add_url_rule(DEFAULT_EMBRYO_PATH, 'previous_embryo', previous_embryo)
 
     @app.before_request
     def csrf():

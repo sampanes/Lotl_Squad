@@ -1,6 +1,6 @@
 # Lab
 
-Prototypes that are not part of the website.
+Experimental prototypes maintained separately from the shop and care pages.
 
 ## Embryo color viewer
 
@@ -20,6 +20,19 @@ Build one file that opens straight from disk:
 Or serve this repository folder with any static server and visit `/lab/embryo/`.
 
 Both load three.js 0.170 from jsDelivr, so they need an internet connection.
+
+To enable the public route in a local checkout or release, build the same standalone
+page at the app's expected location before starting Waitress:
+
+    node lab/build-single.mjs lab/embryo-built.html
+
+The experimental viewer is served at /lab/embryo/ by default. Set
+LOTL_EMBRYO_PATH to a new path ending in a slash before restarting the origin
+to move it. The default address then redirects to the new location, preserving
+query parameters. The app hashes the two inline scripts and allows the pinned
+three.js CDN path only for the viewer. The other site pages retain their
+existing content-security policy. Until the standalone file is built, the
+route returns 404.
 
 Links can set the starting state, for example `?preset=dirty-lucy&t=0.6&pause=1&view=top`.
 Presets: `wild`, `lucy`, `dirty-lucy`, `golden`, `white-albino`, `melanoid`, `copper`, `axanthic`, `mac`, `gfp-lucy`.

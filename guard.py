@@ -76,7 +76,7 @@ def install(app):
 
     @app.after_request
     def headers(response):
-        if (app.config['LIMITS'] and request.endpoint == 'static'
+        if (app.config['LIMITS'] and request.endpoint in {'static', 'embryo'}
                 and request.method == 'GET' and response.status_code in (200, 206)):
             length = response.content_length or 0
             if not (per_visitor.accept(visitor(app.config['TUNNEL']), length)
@@ -99,10 +99,14 @@ def install(app):
         h['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
         h['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups'
         gis = ' https://accounts.google.com/gsi/' if request.endpoint == 'account' else ''
+        lab_scripts = ''
+        if request.endpoint == 'embryo' and response.status_code in (200, 304):
+            lab_scripts = ' ' + ' '.join(app.config['EMBRYO_SCRIPT_HASHES'])
+            lab_scripts += ' https://cdn.jsdelivr.net/npm/three@0.170.0/'
         h['Content-Security-Policy'] = (
             "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
             "form-action 'self'; img-src 'self' data: https://*.googleusercontent.com; "
-            f"style-src 'self' 'unsafe-inline'{gis}; script-src 'self'{gis}; "
+            f"style-src 'self' 'unsafe-inline'{gis}; script-src 'self'{gis}{lab_scripts}; "
             f"connect-src 'self'{gis}; frame-src 'self'{gis}"
         )
         return response

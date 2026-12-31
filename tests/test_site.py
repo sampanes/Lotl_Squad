@@ -1,5 +1,7 @@
 import json
 import unittest
+from base64 import b64encode
+from hashlib import sha256
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -69,6 +71,40 @@ class SiteTest(unittest.TestCase):
         self.assertNotIn('ppppp', care)
         self.assertIn('current availability', shop)
         self.assertNotIn('GFPs available', shop)
+
+    def test_embryo_viewer_security_and_address_move(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            first = '{"imports":{}}'
+            second = 'console.log("embryo");'
+            built = root / 'embryo-built.html'
+            built.write_text(f'<h1>Experimental</h1><script type="importmap">{first}</script>'
+                             f'<script type="module">{second}</script>', encoding='utf-8')
+            app = create_app(dict(TESTING=True, LIMITS=False, DATABASE=root / 'test.sqlite3',
+                                  EMBRYO_FILE=built, EMBRYO_PATH='/learn/embryo/'))
+            client = app.test_client()
+            result = client.get('/learn/embryo/')
+            self.assertEqual(result.status_code, 200)
+            csp = result.headers['Content-Security-Policy']
+            for script in (first, second):
+                digest = b64encode(sha256(script.encode()).digest()).decode()
+                self.assertIn("'sha256-" + digest + "'", csp)
+            self.assertIn('https://cdn.jsdelivr.net/npm/three@0.170.0/', csp)
+            self.assertEqual(result.headers['X-Robots-Tag'], 'noindex')
+            self.assertIn('public', result.headers['Cache-Control'])
+            self.assertEqual(client.get('/lab/embryo/?preset=lucy&t=0.5').status_code, 308)
+            self.assertEqual(client.get('/lab/embryo/?preset=lucy&t=0.5').location,
+                             '/learn/embryo/?preset=lucy&t=0.5')
+            self.assertNotIn('cdn.jsdelivr.net', client.get('/account').headers['Content-Security-Policy'])
+            self.assertNotIn('sha256-', client.get('/').headers['Content-Security-Policy'])
+            self.assertEqual(client.get('/lab/embryo/main.mjs').status_code, 404)
+
+    def test_missing_embryo_build_returns_404(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            app = create_app(dict(TESTING=True, LIMITS=False, DATABASE=root / 'test.sqlite3',
+                                  EMBRYO_FILE=root / 'missing.html'))
+            self.assertEqual(app.test_client().get('/lab/embryo/').status_code, 404)
 
 
 if __name__ == '__main__':
