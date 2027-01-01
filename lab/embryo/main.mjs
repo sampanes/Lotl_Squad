@@ -144,7 +144,8 @@ const SKIN_NOISE = `
     return sum;
   }`;
 
-// Soft pigment deposited by the same moving cells that draw the visible sprites.
+// Soft color on the skin under the moving cells. Pigment stays inside cells: the color stands
+// for the many more pigment cells a real embryo has than are drawn one by one.
 const pigmentCanvas = document.createElement("canvas");
 pigmentCanvas.width = 512;
 pigmentCanvas.height = 256;
@@ -675,7 +676,8 @@ const pigmentMaterial = new THREE.ShaderMaterial({
     vec3 clear = mix(vec3(0.97, 0.98, 1.0), vec3(0.34, 0.31, 0.36), rim);
     vec3 color = mix(clear, vTint * (0.82 + 0.36 * cell.b) * shade, smoothstep(0.0, 0.5, fill));
     color = mix(color, color * vec3(0.12, 0.16, 0.5), uBlue);
-    float alpha = max((cell.r * 0.14 + rim * 0.42) * (1.0 - fill), pigment * 0.63) * vLook.x;
+    float alone = step(0.625, fract(vLook.z + 0.5));
+    float alpha = max((cell.r * 0.14 + rim * 0.42) * (1.0 - fill), pigment * mix(0.63, 0.96, alone)) * vLook.x;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color, alpha);
   }`,
@@ -702,13 +704,17 @@ const shinyMaterial = new THREE.ShaderMaterial({
   varying vec3 vView;
   void main() {
     vec3 cell = texture2D(uSheet, vSheet).rgb;
-    // Every crystal plate leans its own way, so plates flash one by one as the view turns.
+    // The sheet draws the cell body faintly and its crystal plates at full strength.
+    float plate = smoothstep(0.3, 0.8, cell.r);
+    // Every plate leans its own way, so plates flash one by one as the view turns.
     vec2 lean = (cell.gb - 0.5) * 1.5;
     vec3 n = normalize(normalize(vNormal) + vAcross * lean.x + vAlong * lean.y);
-    float flash = pow(max(dot(n, normalize(uKey + normalize(vView))), 0.0), 26.0);
-    float twinkle = 0.85 + 0.15 * sin(uTime * 2.2 + vLook.w * 60.0 + cell.g * 9.0);
+    float glance = max(dot(n, normalize(uKey + normalize(vView))), 0.0);
+    float twinkle = 0.8 + 0.2 * sin(uTime * 2.2 + vLook.w * 60.0 + cell.g * 23.0);
     vec3 hue = mix(vTint, vec3(0.75, 0.95, 1.0), cell.b * 0.45);
-    gl_FragColor = vec4(hue * (0.16 + 2.6 * flash) * twinkle * mix(1.0, 0.3, uBlue), cell.r * vLook.x);
+    float glow = mix(0.3 * pow(glance, 5.0), (0.1 + 3.2 * pow(glance, 26.0)) * twinkle, plate);
+    // Alpha must stay zero off the cell: the picture is see-through there, and light is only ever added.
+    gl_FragColor = vec4(hue * glow * mix(1.0, 0.3, uBlue), cell.r * vLook.x);
   }`,
 });
 
@@ -736,7 +742,8 @@ function updatePigmentMap() {
     const strength = pigmentNow.alpha * pigmentNow.fill;
     if (strength < 0.01) continue;
     const dark = cell.type === MELANOPHORE;
-    const spread = dark && evenDark ? 1.5 : 1;
+    // A freckle is one cell on its own, so it tints only the skin right under it.
+    const spread = cell.straggler ? 0.4 : dark && evenDark ? 1.5 : 1;
     const radius = cell.size * (0.7 + 0.75 * pigmentNow.fill) * spread;
     const rx = radius / BODY_LENGTH * width;
     const ry = radius / Math.max(0.22, girth(pigmentNow.s) * 0.5) * height / (2 * Math.PI);
@@ -788,7 +795,8 @@ function placeCells(mesh, t) {
     const at = i * 16;
     look[i * 4] = alpha;
     look[i * 4 + 1] = cellNow.fill;
-    look[i * 4 + 2] = cell.type;
+    // The quarter marks a freckle, which is drawn at full strength because no tinted skin backs it.
+    look[i * 4 + 2] = cell.type + (cell.straggler ? 0.25 : 0);
     look[i * 4 + 3] = cell.seed;
     aRound.array[i] = 0;
     if (alpha < 0.004) { matrix.fill(0, at, at + 15); matrix[at + 15] = 1; continue; }
@@ -839,8 +847,8 @@ function placeCells(mesh, t) {
 function rebuild() {
   plan = buildPlan(state.genotype, { seed: state.seed, freckles: state.freckles, axanthicLine: state.line });
   pigmentKey = "";
-  skinUniforms.uDarkTint.value.set(...plan.cells.find(cell => cell.type === MELANOPHORE).tint);
-  skinUniforms.uYellowTint.value.set(...plan.cells.find(cell => cell.type === XANTHOPHORE).tint);
+  skinUniforms.uDarkTint.value.set(...plan.tints.dark);
+  skinUniforms.uYellowTint.value.set(...plan.tints.yellow);
   captions = captionsFor(plan.look, state.freckles);
   story = storyBeats(captions, SECONDS);
   const named = (PRESETS.find(entry => entry.id === state.preset) || { named: "this one" }).named;

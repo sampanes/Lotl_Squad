@@ -109,7 +109,7 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 @keyframes beat-out{to{opacity:0;transform:translateY(-.45em);filter:blur(8px)}}
 .ink-dark{color:#fff2e7;background:#392a24;box-shadow:0 0 0 1px rgba(255,255,255,.3);border-radius:.28em;padding:0 .22em}
 .ink-yellow{color:#ffd54d}
-.ink-clear{color:#d9edf5}
+.ink-clear{color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85);border-radius:.28em;padding:0 .22em}
 .ink-shiny{color:#ffe7a3;text-shadow:0 0 14px rgba(255,209,110,.35)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
@@ -146,6 +146,7 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
   .seg,.switch{background:#40515a}
   .seg button[aria-pressed=true]{background:#596b73}
   .pill:hover{background:#40515a}
+  .swatch{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 }
 
 /* A paused screenshot, or a viewer who asked for less motion, gets the words at once. */
@@ -275,7 +276,8 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
     <div class="more">
       <p class="fine">The order of events follows Epperlein and L&ouml;fberg (1984, 1990), Frost and colleagues (1984) and Woodcock and colleagues (2017).</p>
       <p class="fine">Where each cell lands is an example, never a prediction. So are the colors, the freckles, the cells on the gill stalks and the blood vessels.</p>
-      <p class="fine">A cell with no pigment is clear in life. Here it gets a thin outline so you can see it.</p>
+      <p class="fine">A cell with no pigment is clear in life. Here it gets a thin outline so you can see it, and the outline dims once the cell has settled.</p>
+      <p class="fine">Pigment stays inside the cells. The soft color on the skin stands for the many more cells a real embryo has than are drawn here.</p>
     </div>
   </details>
 </aside>

@@ -10,14 +10,15 @@ already there and only rewrites cells.mjs from it.
 Sheet layout: 4 x 4 tiles of 128 px.
   rows 0-1  eight dark cells (melanophores): a body with branching arms
   row 2     four yellow cells (xanthophores): rounder, short stubby arms
-  row 3     four shiny cells (iridophores): clusters of flat crystal plates
+  row 3     four shiny cells (iridophores): a faint cell body carrying dozens of
+            tiny crystal plates
 Channels for dark and yellow cells:
   red    the cell's shape (coverage)
   green  how far along the cell a spot is: 0 at the middle, 1 at the arm tips,
          so pigment can spread outward along the arms
   blue   grain, to mottle the pigment
-Channels for shiny cells: red is shape, green and blue tilt each plate so
-plates flash at different angles.
+Channels for shiny cells: red is shape (low for the cell body, full for a
+plate), green and blue tilt each plate so plates flash at different angles.
 """
 import base64
 import sys
@@ -120,21 +121,34 @@ def pigment_cell(seed, dark):
     return shape, np.where(near, along, 1.0), np.where(near, np.round(grain * 12) / 12, 0.0)
 
 
+BODY_LEVEL = 0.2  # coverage of the faint cell body; the plates on it are drawn at 1
+
+
 def shiny_cell(seed):
+    """A faint rounded cell body carrying dozens of tiny, long six-sided plates."""
     rng = np.random.default_rng(seed)
-    shape = Image.new("L", (BIG, BIG), 0)
+    body = Image.new("L", (BIG, BIG), 0)
+    blob(ImageDraw.Draw(body), rng, rng.uniform(0.44, 0.52), int(rng.integers(3, 6)), 0.13)
+    soft = ndimage.gaussian_filter(np.asarray(body, dtype=np.float32) / 255, 14.0)
+    plates = Image.new("L", (BIG, BIG), 0)
     tilt_x = Image.new("L", (BIG, BIG), 128)
     tilt_y = Image.new("L", (BIG, BIG), 128)
-    for _ in range(int(rng.integers(7, 13))):
-        distance, direction = rng.uniform(0, 0.5), rng.uniform(0, 6.283)
+    for _ in range(int(rng.integers(54, 76))):
+        # Crowded in the middle of the cell, thinning toward its edge.
+        distance, direction = min(0.62, abs(rng.normal(0, 0.26))), rng.uniform(0, 6.283)
         cx, cy = distance * np.cos(direction), distance * np.sin(direction)
-        size, turn, sides = rng.uniform(0.11, 0.22), rng.uniform(0, 6.283), int(rng.integers(4, 7))
-        corners = [to_pixels(cx + size * rng.uniform(0.75, 1.1) * np.cos(turn + k / sides * 6.283),
-                             cy + size * rng.uniform(0.75, 1.1) * np.sin(turn + k / sides * 6.283)) for k in range(sides)]
-        ImageDraw.Draw(shape).polygon(corners, fill=255)
+        long, turn = rng.uniform(0.034, 0.066), rng.uniform(0, 6.283)
+        wide = long * rng.uniform(0.38, 0.62)
+        corners = []
+        for k in range(6):
+            angle = k / 6 * 6.283
+            x, y = long * np.cos(angle), wide * np.sin(angle)
+            corners.append(to_pixels(cx + x * np.cos(turn) - y * np.sin(turn), cy + x * np.sin(turn) + y * np.cos(turn)))
+        ImageDraw.Draw(plates).polygon(corners, fill=255)
         ImageDraw.Draw(tilt_x).polygon(corners, fill=int(rng.integers(0, 256)))
         ImageDraw.Draw(tilt_y).polygon(corners, fill=int(rng.integers(0, 256)))
-    return [np.asarray(channel, dtype=np.float32) / 255 for channel in (shape, tilt_x, tilt_y)]
+    shape = np.maximum(BODY_LEVEL * np.clip(soft * 1.5, 0, 1), np.asarray(plates, dtype=np.float32) / 255)
+    return [shape] + [np.asarray(channel, dtype=np.float32) / 255 for channel in (tilt_x, tilt_y)]
 
 
 def shrink(channel):

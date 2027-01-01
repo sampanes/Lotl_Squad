@@ -42,14 +42,16 @@ Views: `side`, `top`, `close`, `gills`. `still=1` stops the slow camera sway and
 
 `plan.mjs` writes one caption per stage for the chosen animal, and `storyBeats` cuts them into single sentences, each with its own slice of the timeline. The page shows one sentence at a time and plays a stage more slowly when it has more to read, so the film runs about 35 seconds. The space bar plays and pauses.
 
-The colored chips over the timeline are the key to the cell colors and also switch each kind of cell on and off. A cell with no pigment is clear in life; it is drawn as a thin outline that fills in as the pigment arrives.
+The colored chips over the timeline are the key to the cell colors and also switch each kind of cell on and off. A cell with no pigment is clear in life; it is drawn as a thin outline that fills in as the pigment arrives. A cell that never makes pigment (a dark cell in an albino, a yellow cell in an axanthic) keeps its outline while the story is about it, then dims so the finished animal is not veiled by cells nobody could see.
+
+The skin takes on a soft color under the moving dark and yellow cells. Pigment stays inside cells; the color stands for the many more cells a real embryo has than are drawn one by one. A Lucy's freckle is one cell on its own, so it tints only the skin right under it.
 
 ### Art
 
 `embryo/assets/` holds the two pieces of art, each stored as a module so the single-file build can carry them.
 
 - **Gills** (`gills.mjs`): the feathery filaments of the three left gills of the rigged model in `assets/axolotl/`, lifted out by `tools/extract_gills.py`. The model's stalks are square beams of a few dozen polygons, so the tool rebuilds each one as a smooth round stalk with the same length and taper and moves the filaments onto it. The viewer mirrors the gills for the other side, sweeps them back and makes them sway.
-- **Pigment cells** (`cells.png`, `cells.mjs`): a sheet of 16 cell shapes drawn by `tools/make_cells.py`. The top of that script describes the layout and what each color channel means.
+- **Pigment cells** (`cells.png`, `cells.mjs`): a sheet of 16 cell shapes drawn by `tools/make_cells.py`. The top of that script describes the layout and what each color channel means. A shiny cell is a faint cell body carrying dozens of tiny crystal plates, each leaning its own way, so it glitters as the view turns.
 
 To use hand-made cell art, replace `cells.png` with a picture in the same layout, then run `python lab/embryo/tools/make_cells.py --encode-only`.
 

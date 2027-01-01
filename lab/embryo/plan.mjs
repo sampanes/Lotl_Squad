@@ -44,6 +44,9 @@ const BAR_HALF = 0.017;
 const MAX_GIRTH = 1.06;
 const PLASTIC = 1.324717957244746;
 const NEVER = 9;
+/** When the outline of a cell that stays clear starts to dim, and how much of it is left. */
+const CLEAR_DIMS_AT = 0.76;
+const CLEAR_LEFT = 0.16;
 
 function seededRandom(seed) {
   let state = (seed >>> 0) || 1;
@@ -243,8 +246,17 @@ export function buildPlan(genotype, options = {}) {
     });
   }
 
+  // A cell that never makes pigment is clear, which in life means it cannot be seen. Its outline
+  // is drawn while the story is about it, then dims so the finished animal is not veiled by it.
+  for (const cell of cells) {
+    if (cell.type === IRIDOPHORE || cell.pigment > 0 || cell.fadeTo < 1) continue;
+    cell.fadeAt = Math.max(cell.arrive + 0.05, CLEAR_DIMS_AT + 0.06 * cell.seed);
+    cell.fadeTo = CLEAR_LEFT;
+  }
+
   return {
     genotype: report.genotype, look, traits: report.traits, notes: report.notes, cells,
+    tints: { dark: melanin.tint, yellow: yellowTint },
     gills: { shade: white ? 0 : melanin.fill * (evenDark ? 1 : 0.75), tint: melanin.tint },
     eye: {
       ocular: look.ocularMelanin === "absent" ? 0 : 1,

@@ -88,6 +88,30 @@ test("albino: dark cells still travel but hold no melanin, and the eye stays pal
   assert.equal(eyeState(made, 1).iris, 1);
 });
 
+test("a cell that never makes pigment shows its outline during the story, then dims", () => {
+  const settled = cell => cell.where === "body" && cell.fadeAt > 0.7;
+  const albinoDark = ofType(plan({ A: "a/a" }), MELANOPHORE).filter(settled);
+  const axanthicYellow = ofType(plan({ Ax: "ax/ax" }), XANTHOPHORE).filter(settled);
+  for (const cells of [albinoDark, axanthicYellow]) {
+    assert.ok(cells.length > 50);
+    for (const cell of cells) {
+      assert.equal(cellState(cell, cell.fadeAt).alpha, 1);
+      const end = endOf(cell);
+      assert.ok(end.alpha > 0.05 && end.alpha < 0.25 && end.fill === 0);
+    }
+  }
+  // Cells that do make pigment are left alone.
+  assert.ok(ofType(plan({ A: "a/a" }), XANTHOPHORE).every(cell => endOf(cell).alpha === 1));
+  assert.ok(ofType(plan({ Ax: "ax/ax" }), MELANOPHORE).every(cell => endOf(cell).alpha === 1));
+});
+
+test("the plan names the skin colors, and copper or melanoid change them", () => {
+  assert.deepEqual(plan().tints.dark, ofType(plan(), MELANOPHORE)[0].tint);
+  assert.deepEqual(plan().tints.yellow, ofType(plan(), XANTHOPHORE)[0].tint);
+  assert.notDeepEqual(plan({ Cu: "cu/cu" }).tints.dark, plan().tints.dark);
+  assert.notDeepEqual(plan({ M: "m/m" }).tints.yellow, plan().tints.yellow);
+});
+
 test("melanoid: more dark cells, no bars, no shiny cells and no eye ring", () => {
   const made = plan({ M: "m/m" });
   assert.ok(ofType(made, MELANOPHORE).length > ofType(plan(), MELANOPHORE).length * 1.3);
