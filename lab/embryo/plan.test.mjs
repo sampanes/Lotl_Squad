@@ -88,6 +88,20 @@ test("albino: dark cells still travel but hold no melanin, and the eye stays pal
   assert.equal(eyeState(made, 1).iris, 1);
 });
 
+test("a cell sits compact on the crest and opens out as it travels; a stuck cell stays compact", () => {
+  const dark = ofType(plan(), MELANOPHORE).filter(cell => cell.where === "body");
+  for (const cell of dark) {
+    assert.equal(cellState(cell, cell.depart).open, 0);
+    assert.equal(endOf(cell).open, 1);
+  }
+  const shiny = ofType(plan(), IRIDOPHORE);
+  assert.ok(shiny.every(cell => cellState(cell, cell.birth + 0.01).open === 1));
+  const lucy = plan({ D: "d/d" }, { freckles: 1 });
+  const stuck = ofType(lucy, MELANOPHORE).concat(ofType(lucy, XANTHOPHORE)).filter(cell => !cell.straggler);
+  assert.ok(stuck.length > 1000 && stuck.every(cell => endOf(cell).open > 0 && endOf(cell).open < 0.3));
+  assert.ok(lucy.cells.filter(cell => cell.straggler).every(cell => endOf(cell).open === 1));
+});
+
 test("a cell that never makes pigment shows its outline during the story, then dims", () => {
   const settled = cell => cell.where === "body" && cell.fadeAt > 0.7;
   const albinoDark = ofType(plan({ A: "a/a" }), MELANOPHORE).filter(settled);

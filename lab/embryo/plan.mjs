@@ -47,6 +47,8 @@ const NEVER = 9;
 /** When the outline of a cell that stays clear starts to dim, and how much of it is left. */
 const CLEAR_DIMS_AT = 0.76;
 const CLEAR_LEFT = 0.16;
+/** How far a cell that cannot spread opens out (0 compact, as on the crest; 1 fully spread). */
+const STUCK_OPEN = 0.2;
 
 function seededRandom(seed) {
   let state = (seed >>> 0) || 1;
@@ -118,7 +120,7 @@ export function buildPlan(genotype, options = {}) {
   const add = (type, where, fields) => {
     cells.push({
       type, where, side: random() < 0.5 ? 1 : -1, seed: random(), sway: random() * 2 - 1,
-      fadeAt: NEVER, fadeTo: 1, straggler: false, ...fields,
+      fadeAt: NEVER, fadeTo: 1, straggler: false, open: 1, ...fields,
     });
     return cells[cells.length - 1];
   };
@@ -127,6 +129,7 @@ export function buildPlan(genotype, options = {}) {
     cell.s = cell.s0;
     cell.v = cell.where === "fin" ? 0.02 + random() * 0.06 : 0.04 + random() * 0.15;
     cell.arrive = cell.depart + 0.06;
+    cell.open = STUCK_OPEN;
     cell.pigment = 0;
     cell.fadeAt = 0.4 + random() * 0.2;
     cell.fadeTo = 0;
@@ -278,6 +281,8 @@ export function cellState(cell, t, out = {}) {
   out.v = cell.v0 + (cell.v - cell.v0) * travel;
   const fade = cell.fadeTo < 1 ? 1 - (1 - cell.fadeTo) * ease((t - cell.fadeAt) / 0.12) : 1;
   out.alpha = ease((t - cell.birth) / 0.035) * fade;
+  // A cell sits compact on the crest and opens out its arms as it travels.
+  out.open = cell.open * travel;
   out.fill = cell.pigment * ease((t - cell.pigmentAt) / cell.pigmentSpan);
   return out;
 }

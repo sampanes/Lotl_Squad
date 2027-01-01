@@ -611,8 +611,10 @@ const CELL_VERTEX = `
   attribute vec4 aLook;
   attribute vec4 aGillX;
   attribute vec4 aGillZ;
-  attribute float aRound;${GILL_SWAY}
+  attribute float aRound;
+  attribute float aOpen;${GILL_SWAY}
   varying vec2 vSheet;
+  varying float vOpen;
   varying vec3 vTint;
   varying vec4 vLook;
   varying vec3 vNormal;
@@ -625,6 +627,7 @@ const CELL_VERTEX = `
   void main() {
     vTint = aTint;
     vLook = aLook;
+    vOpen = aOpen;
     float pick = fract(aLook.w * 7.31);
     float tile = aLook.z < 0.5 ? floor(pick * 8.0) : aLook.z < 1.5 ? 8.0 + floor(pick * 4.0) : 12.0 + floor(pick * 4.0);
     vSheet = vec2((mod(tile, 4.0) + uv.x) / 4.0, 1.0 - (floor(tile / 4.0) + 1.0 - uv.y) / 4.0);
@@ -665,19 +668,27 @@ const pigmentMaterial = new THREE.ShaderMaterial({
   varying vec3 vTint;
   varying vec4 vLook;
   varying vec3 vNormal;
+  varying float vOpen;
   void main() {
     vec3 cell = texture2D(uSheet, vSheet).rgb;
     float fill = vLook.y;
     // Pigment spreads from the middle of the cell out along its arms.
     float pigment = cell.r * (1.0 - smoothstep(fill * 1.2 - 0.16, fill * 1.2, cell.g)) * step(0.004, fill);
     float shade = 0.66 + 0.46 * (dot(normalize(vNormal), uKey) * 0.5 + 0.5);
-    // A cell with no pigment is clear: a faint glassy body with a thin outline, so it can be seen.
+    // A cell with no pigment is clear. So that it can be seen it is drawn like a glass bead on the
+    // skin: its edge catches the light on one side and leaves a soft shadow on the other. No color.
     float rim = cell.r * (1.0 - cell.r) * 4.0;
-    vec3 clear = mix(vec3(0.97, 0.98, 1.0), vec3(0.34, 0.31, 0.36), rim);
+    vec2 inward = vec2(dFdx(cell.r), dFdy(cell.r));
+    float away = dot(inward, normalize(uKey.xy)) / (length(inward) + 1e-5);
+    float glint = rim * smoothstep(0.1, 0.9, -away);
+    float shadow = rim * smoothstep(-0.4, 0.9, away);
+    vec3 clear = (vec3(1.0) * glint + vec3(0.36, 0.3, 0.27) * shadow) / (glint + shadow + 1e-4);
+    // Cells still crowded on the crest are drawn fainter, so a pile of them stays a haze of glass.
+    float glass = (0.6 * glint + 0.36 * shadow + 0.03 * cell.r) * mix(0.5, 1.0, vOpen);
     vec3 color = mix(clear, vTint * (0.82 + 0.36 * cell.b) * shade, smoothstep(0.0, 0.5, fill));
     color = mix(color, color * vec3(0.12, 0.16, 0.5), uBlue);
     float alone = step(0.625, fract(vLook.z + 0.5));
-    float alpha = max((cell.r * 0.14 + rim * 0.42) * (1.0 - fill), pigment * mix(0.63, 0.96, alone)) * vLook.x;
+    float alpha = max(glass * (1.0 - fill), pigment * mix(0.63, 0.96, alone)) * vLook.x;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color, alpha);
   }`,
@@ -772,6 +783,7 @@ function instanced(cells, material, order) {
   geometry.setAttribute("aGillX", new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
   geometry.setAttribute("aGillZ", new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4));
   geometry.setAttribute("aRound", new THREE.InstancedBufferAttribute(new Float32Array(room), 1));
+  geometry.setAttribute("aOpen", new THREE.InstancedBufferAttribute(new Float32Array(room), 1));
   const mesh = new THREE.InstancedMesh(geometry, material, room);
   mesh.count = cells.length;
   mesh.visible = cells.length > 0;
@@ -786,7 +798,7 @@ const cellPoint = [0, 0, 0], cellOut = [0, 0, 0], cellNow = {}, stalkNow = {};
 function placeCells(mesh, t) {
   const cells = mesh.userData.cells;
   const matrix = mesh.instanceMatrix.array;
-  const { aLook, aGillX, aGillZ, aRound } = mesh.geometry.attributes;
+  const { aLook, aGillX, aGillZ, aRound, aOpen } = mesh.geometry.attributes;
   const look = aLook.array;
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
@@ -799,10 +811,13 @@ function placeCells(mesh, t) {
     look[i * 4 + 2] = cell.type + (cell.straggler ? 0.25 : 0);
     look[i * 4 + 3] = cell.seed;
     aRound.array[i] = 0;
+    aOpen.array[i] = cellNow.open;
     if (alpha < 0.004) { matrix.fill(0, at, at + 15); matrix[at + 15] = 1; continue; }
     const s = Math.min(0.998, Math.max(0.002, cellNow.s));
     let nx = 0, ny = 0, nz = cell.side;
-    let span = cell.size * (cell.type === IRIDOPHORE ? 1.8 : cell.type === XANTHOPHORE ? 1.35 : 1.5);
+    // Compact on the crest, full size once it has spread out.
+    let span = cell.size * (cell.type === IRIDOPHORE ? 1.8 : cell.type === XANTHOPHORE ? 1.35 : 1.5)
+      * (0.5 + 0.5 * cellNow.open);
     let lift = cell.type === IRIDOPHORE ? 0.012 : 0.008;
     if (cell.where === "gill") {
       const { origin, hang, axis, third, phase, length, size } = gills[(cell.side > 0 ? 0 : 3) + cell.gill].userData;
@@ -841,7 +856,7 @@ function placeCells(mesh, t) {
     matrix[at + 12] = cellPoint[0] + nx * lift; matrix[at + 13] = cellPoint[1] + ny * lift; matrix[at + 14] = cellPoint[2] + nz * lift; matrix[at + 15] = 1;
   }
   mesh.instanceMatrix.needsUpdate = true;
-  for (const attribute of [aLook, aGillX, aGillZ, aRound]) attribute.needsUpdate = true;
+  for (const attribute of [aLook, aGillX, aGillZ, aRound, aOpen]) attribute.needsUpdate = true;
 }
 
 function rebuild() {
