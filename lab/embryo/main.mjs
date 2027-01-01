@@ -14,7 +14,7 @@ import {
   IRIDOPHORE, MELANOPHORE, STAGES, XANTHOPHORE, buildPlan, captionsFor, cellState, describePlan,
   eyeState, gillState, stageIndex, storyBeats,
 } from "./plan.mjs";
-import { BODY_LENGTH, EYE_SPOT, GILL_SPOTS, bodyFrame, bodyPoint, finPoint } from "./shape.mjs";
+import { BODY_LENGTH, EYE_SPOT, GILL_SPOTS, bodyFrame, bodyPoint, finPoint, girth } from "./shape.mjs";
 
 const SECONDS = 30;
 const TRAIT_LABEL = {
@@ -144,12 +144,43 @@ const SKIN_NOISE = `
     return sum;
   }`;
 
+// Soft pigment deposited by the same moving cells that draw the visible sprites.
+const pigmentCanvas = document.createElement("canvas");
+pigmentCanvas.width = 512;
+pigmentCanvas.height = 256;
+const pigmentContext = pigmentCanvas.getContext("2d");
+const pigmentMap = new THREE.CanvasTexture(pigmentCanvas);
+pigmentMap.minFilter = THREE.LinearFilter;
+pigmentMap.magFilter = THREE.LinearFilter;
+pigmentMap.generateMipmaps = false;
+const pigmentStamps = ["255,0,0", "0,255,0"].map(rgb => {
+  const stamp = document.createElement("canvas");
+  stamp.width = stamp.height = 64;
+  const context = stamp.getContext("2d");
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, `rgba(${rgb},0.95)`);
+  gradient.addColorStop(0.45, `rgba(${rgb},0.55)`);
+  gradient.addColorStop(1, `rgba(${rgb},0)`);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  return stamp;
+});
+const skinUniforms = {
+  ...light,
+  uPigment: { value: pigmentMap },
+  uDarkTint: { value: new THREE.Vector3() },
+  uYellowTint: { value: new THREE.Vector3() },
+};
+
 const bodyMaterial = new THREE.ShaderMaterial({
-  uniforms: light,
+  uniforms: skinUniforms,
   side: THREE.DoubleSide,
   vertexShader: TISSUE_VERTEX,
   fragmentShader: `${TISSUE_LIGHT}${SKIN_NOISE}
   uniform float uTime;
+  uniform sampler2D uPigment;
+  uniform vec3 uDarkTint;
+  uniform vec3 uYellowTint;
   void main() {
     float s = vSurface.x;
     float around = abs(vSurface.y);
@@ -175,6 +206,11 @@ const bodyMaterial = new THREE.ShaderMaterial({
     base *= 1.0 - flank * (0.11 * pow(seam, 7.0) - 0.025 * (1.0 - seam));
     float mouth = (1.0 - smoothstep(0.0, 0.035, abs(around - (1.72 + 2.6 * s)))) * (1.0 - smoothstep(0.05, 0.085, s));
     base *= 1.0 - 0.3 * mouth;
+    vec2 coverage = texture2D(uPigment, vec2(s, 0.5 - vSurface.y / 6.2831853)).rg;
+    float mottling = 0.8 + 0.35 * cloud(skin * 12.0);
+    base = mix(base, uYellowTint, min(0.85, coverage.g * mottling));
+    vec3 darkSkin = uDarkTint * (0.65 + 0.75 * cloud(skin * 19.0));
+    base = mix(base, darkSkin, min(0.97, coverage.r * mottling * 1.15));
     gl_FragColor = vec4(lit(base), 1.0);
   }`,
 });
@@ -273,18 +309,26 @@ function buildBody() {
 }
 
 const finMaterial = new THREE.ShaderMaterial({
-  uniforms: light,
+  uniforms: skinUniforms,
   defines: { THIN: 1 },
   side: THREE.DoubleSide,
   transparent: true,
   depthWrite: false,
   vertexShader: TISSUE_VERTEX,
   fragmentShader: `${TISSUE_LIGHT}
+  uniform sampler2D uPigment;
+  uniform vec3 uDarkTint;
+  uniform vec3 uYellowTint;
   void main() {
     float facing = abs(dot(normalize(vNormal), vView));
     float rays = 0.9 + 0.1 * smoothstep(0.35, 0.5, abs(fract(vSurface.x * 90.0) - 0.5));
-    float alpha = mix(0.6, 0.28, facing) * (1.0 - 0.35 * vSurface.y) * (1.0 - smoothstep(0.78, 1.0, vSurface.y));
-    gl_FragColor = vec4(lit(vec3(0.9, 0.9, 0.86) * rays), alpha);
+    float distance = abs(vSurface.y);
+    vec2 coverage = texture2D(uPigment, vec2(vSurface.x, vSurface.y < 0.0 ? 0.0 : 0.5)).rg;
+    coverage *= 1.0 - smoothstep(0.0, 1.0, distance);
+    vec3 base = mix(vec3(0.9, 0.9, 0.86) * rays, uYellowTint, coverage.g * 0.55);
+    base = mix(base, uDarkTint, coverage.r * 0.9);
+    float alpha = mix(0.6, 0.28, facing) * (1.0 - 0.35 * distance) * (1.0 - smoothstep(0.78, 1.0, distance));
+    gl_FragColor = vec4(lit(base), min(0.88, alpha + coverage.r * 0.35));
   }`,
 });
 
@@ -299,7 +343,7 @@ function buildFin(top) {
       finPoint(s, j / columns, top, point);
       position.push(...point);
       normal.push(0, 0, 1);
-      surface.push(s, j / columns);
+      surface.push(s, (top ? 1 : -1) * j / columns);
       const k = i * (columns + 1) + j;
       if (i < rows && j < columns) index.push(k, k + columns + 1, k + 1, k + 1, k + columns + 1, k + columns + 2);
     }
@@ -433,7 +477,8 @@ function gillMaterial(phase) {
       vec3 stalk = mix(pale, vec3(1.0, 0.74, 0.73), uFlush * (0.15 + 0.85 * smoothstep(0.0, 0.8, vHeight)));
       vec3 feather = mix(pale, mix(vec3(0.9, 0.24, 0.32), vec3(1.0, 0.52, 0.52), vFringe * 0.7), uFlush);
       // Pigment in the skin of the filaments dulls the red of the blood under it.
-      feather *= mix(vec3(1.0), uShadeTint * 2.2 + 0.25, uShade * 0.6);
+      stalk = mix(stalk, uShadeTint, uShade * 0.82);
+      feather *= mix(vec3(1.0), uShadeTint * 2.2 + 0.25, uShade * 0.72);
       vec3 n = normalize(vNormal);
       if (!gl_FrontFacing) n = -n;
       float wet = pow(max(dot(n, normalize(uKey + vView)), 0.0), 60.0) * mix(0.38, 0.1, uBlue);
@@ -628,9 +673,9 @@ const pigmentMaterial = new THREE.ShaderMaterial({
     // A cell with no pigment is clear: a faint glassy body with a thin outline, so it can be seen.
     float rim = cell.r * (1.0 - cell.r) * 4.0;
     vec3 clear = mix(vec3(0.97, 0.98, 1.0), vec3(0.34, 0.31, 0.36), rim);
-    vec3 color = mix(clear, vTint * (0.72 + 0.56 * cell.b) * shade, pigment);
+    vec3 color = mix(clear, vTint * (0.82 + 0.36 * cell.b) * shade, smoothstep(0.0, 0.5, fill));
     color = mix(color, color * vec3(0.12, 0.16, 0.5), uBlue);
-    float alpha = max((cell.r * 0.14 + rim * 0.42) * (1.0 - pigment), pigment * 0.96) * vLook.x;
+    float alpha = max((cell.r * 0.14 + rim * 0.42) * (1.0 - fill), pigment * 0.63) * vLook.x;
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color, alpha);
   }`,
@@ -671,6 +716,40 @@ let plan = null;
 let captions = [];
 let story = { beats: [], pace: [] };
 let cellMeshes = [];
+let pigmentKey = "";
+const pigmentNow = {};
+function updatePigmentMap() {
+  const key = `${Math.round(state.t * 160)}:${state.layers[MELANOPHORE]}:${state.layers[XANTHOPHORE]}`;
+  if (key === pigmentKey) return;
+  pigmentKey = key;
+  const { width, height } = pigmentCanvas;
+  const ctx = pigmentContext;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = "lighter";
+  const evenDark = plan.look.darkPattern === "more-uniform";
+  for (const cell of plan.cells) {
+    if (cell.where !== "body" || cell.type === IRIDOPHORE || !state.layers[cell.type]) continue;
+    cellState(cell, state.t, pigmentNow);
+    const strength = pigmentNow.alpha * pigmentNow.fill;
+    if (strength < 0.01) continue;
+    const dark = cell.type === MELANOPHORE;
+    const spread = dark && evenDark ? 1.5 : 1;
+    const radius = cell.size * (0.7 + 0.75 * pigmentNow.fill) * spread;
+    const rx = radius / BODY_LENGTH * width;
+    const ry = radius / Math.max(0.22, girth(pigmentNow.s) * 0.5) * height / (2 * Math.PI);
+    const x = pigmentNow.s * width;
+    const y = (0.5 + pigmentNow.v * cell.side / (2 * Math.PI)) * height;
+    ctx.globalAlpha = strength * (dark ? 0.85 : 0.65);
+    const stamp = pigmentStamps[cell.type];
+    ctx.drawImage(stamp, x - rx, y - ry, rx * 2, ry * 2);
+    if (y < ry) ctx.drawImage(stamp, x - rx, y - ry + height, rx * 2, ry * 2);
+    if (y + ry > height) ctx.drawImage(stamp, x - rx, y - ry - height, rx * 2, ry * 2);
+  }
+  pigmentMap.needsUpdate = true;
+}
 let dirty = true;
 
 function instanced(cells, material, order) {
@@ -759,6 +838,9 @@ function placeCells(mesh, t) {
 
 function rebuild() {
   plan = buildPlan(state.genotype, { seed: state.seed, freckles: state.freckles, axanthicLine: state.line });
+  pigmentKey = "";
+  skinUniforms.uDarkTint.value.set(...plan.cells.find(cell => cell.type === MELANOPHORE).tint);
+  skinUniforms.uYellowTint.value.set(...plan.cells.find(cell => cell.type === XANTHOPHORE).tint);
   captions = captionsFor(plan.look, state.freckles);
   story = storyBeats(captions, SECONDS);
   const named = (PRESETS.find(entry => entry.id === state.preset) || { named: "this one" }).named;
@@ -1072,12 +1154,13 @@ function fitView() {
 }
 
 function applyTime() {
+  updatePigmentMap();
   const eye = eyeState(plan, state.t);
   eyeUniforms.uOcular.value = eye.ocular;
   eyeUniforms.uIris.value = eye.iris;
   const gill = gillState(state.t, plan);
   gillShared.uFlush.value = gill.flush;
-  gillShared.uShade.value = gill.shade;
+  gillShared.uShade.value = state.layers[MELANOPHORE] ? gill.shade : 0;
   gillShared.uSprout.value = smooth((gill.growth - 0.3) / 0.6);
   for (const mesh of gills) {
     const spot = mesh.userData;

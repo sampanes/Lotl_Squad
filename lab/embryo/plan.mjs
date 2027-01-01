@@ -103,7 +103,10 @@ export function buildPlan(genotype, options = {}) {
   const random = seededRandom(seed);
   const white = look.skinDistribution !== "broad";
   const evenDark = look.darkPattern === "more-uniform";
-  const melanin = MELANIN_LOOK[look.melanin];
+  const melanin = evenDark && look.melanin === "typical"
+    ? { ...MELANIN_LOOK.typical, tint: [0.16, 0.15, 0.17] }
+    : MELANIN_LOOK[look.melanin];
+  const yellowTint = look.yellow === "reduced-or-masked" ? [0.67, 0.55, 0.22] : YELLOW_TINT;
   const yellowMade = !look.yellow.startsWith("strongly-reduced");
   const yellowShare = look.yellow === "available" ? 1 : look.yellow === "reduced-or-masked" ? 0.16 : 0.22;
   const bars = !white && !evenDark && look.yellow === "available";
@@ -134,7 +137,8 @@ export function buildPlan(genotype, options = {}) {
     if (random() > girth(s) / MAX_GIRTH + 0.25) continue;
     if (u > 0.85 && random() < ((u - 0.85) / 0.15) * 0.7) continue;
     const inFin = finHeight(s) > 0.08 && random() < 0.14;
-    const v = inFin ? 0.06 + 0.8 * u : 0.1 + (sideReach(s) - 0.1) * u;
+    const reach = evenDark ? Math.min(2.95, sideReach(s) + 0.95) : sideReach(s);
+    const v = inFin ? 0.06 + 0.8 * u : 0.1 + (reach - 0.1) * u;
     const birth = 0.015 + 0.08 * s + random() * 0.03;
     const depart = birth + 0.05 + random() * 0.06;
     const cell = add(MELANOPHORE, inFin ? "fin" : "body", {
@@ -179,7 +183,7 @@ export function buildPlan(genotype, options = {}) {
       s0, s, v0: 0.03 + random() * 0.05, v: inFin ? 0.05 + 0.6 * u : 0.08 + 1.2 * u ** 0.9,
       birth, depart, arrive: depart + 0.16 + 0.08 * random(),
       pigment: yellowMade ? 1 : 0, pigmentAt: birth + 0.01, pigmentSpan: 0.08,
-      tint: YELLOW_TINT, size: 0.074 + random() * 0.026,
+      tint: yellowTint, size: 0.074 + random() * 0.026,
     });
     if (white) stall(cell);
   }
@@ -223,7 +227,7 @@ export function buildPlan(genotype, options = {}) {
       add(XANTHOPHORE, "gill", {
         ...spot, birth, depart: birth + 0.01, arrive: birth + 0.08 + 0.1 * spot.s + 0.03 * random(),
         pigment: yellowMade ? 1 : 0, pigmentAt: birth - 0.1, pigmentSpan: 0.08,
-        tint: YELLOW_TINT, size: 0.058 + random() * 0.02,
+        tint: yellowTint, size: 0.058 + random() * 0.02,
       });
     }
   }

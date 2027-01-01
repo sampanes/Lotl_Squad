@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How an axolotl gets its colors | Lotl Squad lab</title>
 <style>
 :root{
+  color-scheme:light;
   --text:#1d1d1f;--muted:#6e6e73;--hair:#d2d2d7;--panel:#fbfbfd;--card:#fff;--wash:#f5f5f7;--accent:#0c7c72;
   --glass:rgba(10,28,36,.5);--glass-line:rgba(255,255,255,.16);--sand:#ffbd92;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,Helvetica,Arial,sans-serif;
@@ -69,7 +71,7 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 .fine+.fine{margin-top:9px}
 
 /* ---- the stage ---- */
-#stage{position:relative;overflow:hidden;min-width:0;min-height:0;color:#f5f8f8;background:radial-gradient(120% 90% at 50% 34%,#14475a 0%,#0a2a36 46%,#04121a 100%)}
+#stage{color-scheme:dark;position:relative;overflow:hidden;min-width:0;min-height:0;color:#f5f8f8;background:radial-gradient(120% 90% at 50% 34%,#14475a 0%,#0a2a36 46%,#04121a 100%)}
 #stage::before{content:"";position:absolute;inset:-25% -15% 20% -15%;pointer-events:none;mix-blend-mode:screen;filter:blur(22px);background:repeating-linear-gradient(101deg,rgba(150,225,255,0) 0 5%,rgba(150,225,255,.1) 8%,rgba(150,225,255,0) 12% 21%);-webkit-mask-image:linear-gradient(#000 25%,transparent 92%);mask-image:linear-gradient(#000 25%,transparent 92%);animation:rays 16s ease-in-out infinite alternate}
 #stage.blue::before{opacity:.25}
 @keyframes rays{from{transform:translateX(-4%) skewX(-9deg)}to{transform:translateX(4%) skewX(-3deg)}}
@@ -105,11 +107,10 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 @keyframes word-in{to{opacity:1;transform:none;filter:blur(0)}}
 .beat.out{animation:beat-out .42s cubic-bezier(.5,0,.8,.4) forwards}
 @keyframes beat-out{to{opacity:0;transform:translateY(-.45em);filter:blur(8px)}}
-.ink-dark{background:#241812;box-shadow:0 0 0 1px rgba(255,255,255,.3);border-radius:.28em;padding:0 .22em}
+.ink-dark{color:#fff2e7;background:#392a24;box-shadow:0 0 0 1px rgba(255,255,255,.3);border-radius:.28em;padding:0 .22em}
 .ink-yellow{color:#ffd54d}
-.ink-clear{color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.95);text-shadow:none}
-.ink-shiny{background:linear-gradient(100deg,#ffe7a3 0%,#fff 28%,#ffd98a 52%,#fff 78%,#ffe7a3 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:glint 3.4s linear infinite}
-@keyframes glint{to{background-position:-220% 0}}
+.ink-clear{color:#d9edf5}
+.ink-shiny{color:#ffe7a3;text-shadow:0 0 14px rgba(255,209,110,.35)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 #legend{display:flex;justify-content:flex-end;gap:6px}
@@ -130,8 +131,8 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 #chapters{position:absolute;left:0;right:0;top:12px;height:4px;display:flex}
 #chapters span{position:relative;height:100%}
 #chapters span::before,#chapters i{content:"";position:absolute;inset:0 2px;border-radius:2px}
-#chapters span::before{background:rgba(255,255,255,.26)}
-#chapters i{background:#fff;transform-origin:left;transform:scaleX(0)}
+#chapters span::before{background:#52646b}
+#chapters i{background:#e8f5fa;transform-origin:left;transform:scaleX(0)}
 #time{position:absolute;left:-8px;top:0;width:calc(100% + 16px);height:28px;margin:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}
 #time::-webkit-slider-runnable-track{background:transparent;height:28px}
 #time::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:6px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5);transition:transform .15s}
@@ -139,6 +140,13 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 #time::-moz-range-track{background:transparent}
 #time::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}
 #hint{grid-column:1/-1;margin:-6px 0 0 60px;font-size:11.5px;color:rgba(255,255,255,.5)}
+
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark;--text:#f4f5f6;--muted:#b9c3c8;--hair:#465159;--panel:#18262d;--card:#24343b;--wash:#293940;--accent:#79dccc}
+  .seg,.switch{background:#40515a}
+  .seg button[aria-pressed=true]{background:#596b73}
+  .pill:hover{background:#40515a}
+}
 
 /* A paused screenshot, or a viewer who asked for less motion, gets the words at once. */
 .still .w,.still .beat.out,.still #chapter.in{animation:none;opacity:1;transform:none;filter:none}
@@ -150,8 +158,8 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
   .beat.out{animation:none;display:none}
 }
 @media (max-width:900px){
-  body{grid-template-columns:1fr;grid-template-rows:78vh auto;overflow:auto;height:auto}
-  aside{overflow:visible;padding:28px 20px}
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:78vh auto;overflow:auto;height:auto}
+  aside{min-width:0;overflow:visible;padding:28px 20px}
   #views{top:12px;left:12px}
   #views button{padding:6px 11px;font-size:12.5px}
   #eyebox{width:84px;padding:8px;top:58px;right:12px}
