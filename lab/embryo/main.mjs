@@ -15,6 +15,7 @@ import {
   eyeState, gillState, stageIndex, storyBeats,
 } from "./plan.mjs";
 import { BODY_LENGTH, EYE_SPOT, GILL_SPOTS, bodyFrame, bodyPoint, finPoint, girth } from "./shape.mjs";
+import { createMusic } from "./music.mjs";
 
 const SECONDS = 30;
 const TRAIT_LABEL = {
@@ -52,6 +53,7 @@ const state = {
 };
 
 const $ = id => document.getElementById(id);
+const music = createMusic($("sound"));
 const make = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -1057,6 +1059,7 @@ function renderTimeline() {
     fill.style.transform = `scaleX(${Math.min(1, Math.max(0, (state.t - from) / (to - from)))})`;
   });
   const mode = state.playing ? "playing" : state.t >= 1 ? "ended" : "paused";
+  music.setPaused(mode === "paused");
   const play = $("play");
   if (play.dataset.state !== mode) {
     play.dataset.state = mode;

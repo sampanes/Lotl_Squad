@@ -6,6 +6,25 @@ Experimental prototypes maintained separately from the shop and care pages.
 
 [Listen to the lounge arrangement of *Squad Up*](../static/audio/squad-up-lounge-loop.flac). The 72-second instrumental features soft piano, upright bass and brushes. Enable repeat in your player for continuous playback.
 
+The embryo viewer plays `squad-up-lounge-loop.mp3`, a smaller copy with half a second of wrapped audio at each end so that it loops without a gap. Its sound button is off by default and the file is fetched only after a click. The music softens while the film is paused and stops in a hidden tab. It needs the site or a static server at the repository root; a page opened straight from disk stays silent.
+
+### Idea: the pigment cells are the band
+
+Not built yet. Split the loop into separate instrument tracks and let each kind of pigment cell bring one in:
+
+| Cells | Instrument | Comes in |
+| --- | --- | --- |
+| Dark (melanophores) | Upright bass | First, as the dark cells leave the crest |
+| Yellow (xanthophores) | Soft piano | As the yellow cells gather into groups |
+| Shiny (iridophores) | Brushes | Last, as the shiny cells appear |
+
+- Each morph gets its own arrangement: a wild type ends with the full trio, while an animal missing a pigment is missing that player. An albino's dark cells are there without pigment, so its bass could play muted rather than drop out.
+- Set each track's volume from the visible pigment in the cell plan at the current time. Scrubbing then moves through the arrangement, and the Dark, Yellow and Shiny chips double as a mixer.
+- Start all tracks together, at the same length and tempo, and change only their volumes so they never drift apart.
+- Keep a quiet pad or the melody under everything so a morph with little pigment is not silent.
+- Needed first: separate bass, piano and brushes recordings of the 72-second loop. The current file is a finished stereo mix.
+- The instrument pairing is decoration, not biology, and the page should say so.
+
 ## Embryo color viewer
 
 `embryo/` plays how pigment cells spread over a late axolotl embryo for any genotype.

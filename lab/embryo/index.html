@@ -121,12 +121,20 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 #legend i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.38)}
 #legend i.ring{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}
 
-#transport{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:center}
+#transport{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:16px;align-items:center}
 #play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:#fff;cursor:pointer;transition:background .2s,transform .15s}
 #play:hover{background:rgba(255,255,255,.2)}
 #play:active{transform:scale(.94)}
 #play svg{width:18px;height:18px;fill:currentColor;display:none}
 #play[data-state=playing] .i-pause,#play[data-state=paused] .i-play,#play[data-state=ended] .i-replay{display:block}
+#sound{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;color:rgba(255,255,255,.72);cursor:pointer;transition:background .2s,color .2s}
+#sound:hover{background:rgba(255,255,255,.2);color:#fff}
+#sound[aria-pressed=true]{background:rgba(255,255,255,.93);color:#0b1c22}
+#sound svg{width:20px;height:20px;fill:currentColor}
+#sound .waves,#sound .mute{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .waves{display:none}
+#sound[aria-pressed=true] .waves{animation:hum 2.4s ease-in-out infinite}
+@keyframes hum{50%{opacity:.4}}
 #track{position:relative;height:28px}
 #chapters{position:absolute;left:0;right:0;top:12px;height:4px;display:flex}
 #chapters span{position:relative;height:100%}
@@ -153,7 +161,7 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
 .still .w,.still .beat.out,.still #chapter.in{animation:none;opacity:1;transform:none;filter:none}
 .still .beat.out{display:none}
 @media (prefers-reduced-motion:reduce){
-  #stage::before,.ink-shiny,#chapter.in{animation:none}
+  #stage::before,.ink-shiny,#chapter.in,#sound[aria-pressed=true] .waves{animation:none}
   .w{animation:none;opacity:1;transform:none;filter:none}
   .beat{animation:drop .4s ease}
   .beat.out{animation:none;display:none}
@@ -221,6 +229,9 @@ select{background:var(--card);border:1px solid var(--hair);border-radius:9px;pad
         <div id="chapters" aria-hidden="true"></div>
         <input id="time" type="range" min="0" max="1000" value="0" aria-label="Time">
       </div>
+      <button class="glass" id="sound" type="button" aria-pressed="false" aria-label="Music" title="Turn music on">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.5h3L10 3.8v12.4l-4.5-3.7h-3z"/><path class="waves" d="M12.6 7.3a3.8 3.8 0 0 1 0 5.4M14.9 5a7 7 0 0 1 0 10"/><path class="mute" d="M13 8l4 4M17 8l-4 4"/></svg>
+      </button>
     </div>
     <p id="hint">An illustration, not to scale. Drag to turn it, scroll to zoom.</p>
   </div>

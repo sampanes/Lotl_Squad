@@ -22,7 +22,7 @@ PAGES = {'index': 'Lotl Squad', 'care': 'Axolotl care', 'glossary': 'Glossary of
          'gallery': 'Gallery', 'rent': 'Rent'}
 ASSETS = {'web/' + photo + '.webp' for photo in PHOTOS} | {
     'web/suction.webp', 'web/lotl_squad_white_on_clear.webp', 'images/favicon-32x32.png',
-    'css/main.css', 'signin.js',
+    'css/main.css', 'signin.js', 'audio/squad-up-lounge-loop.mp3',
 }
 
 

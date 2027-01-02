@@ -99,6 +99,16 @@ class SiteTest(unittest.TestCase):
             self.assertNotIn('sha256-', client.get('/').headers['Content-Security-Policy'])
             self.assertEqual(client.get('/lab/embryo/main.mjs').status_code, 404)
 
+    def test_embryo_music_is_served(self):
+        # Limits stay on: the file has to fit one visitor's static-file burst.
+        with TemporaryDirectory() as folder:
+            app = create_app(dict(TESTING=True, LIMITS=True, DATABASE=Path(folder) / 'test.sqlite3'))
+            result = app.test_client().get('/static/audio/squad-up-lounge-loop.mp3')
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.mimetype, 'audio/mpeg')
+            self.assertIn("connect-src 'self'", result.headers['Content-Security-Policy'])
+            result.close()
+
     def test_missing_embryo_build_returns_404(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

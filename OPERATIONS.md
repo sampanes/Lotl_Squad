@@ -106,7 +106,7 @@ the Google steps below before enabling sign-in for visitors.
 - Make a reviewed snapshot with only `application.py`, `lotl.py`, `serve.py`,
   `store.py`, `identity.py`, `guard.py`, `glossary_items.json`, the reviewed
   HTML templates, `static/css/main.css`, `static/signin.js`, `static/web/*.webp`
-  and `static/images/favicon-32x32.png`. Record hashes and the source revision.
+  `static/audio/squad-up-lounge-loop.mp3` and `static/images/favicon-32x32.png`. Record hashes and the source revision.
   The December informational release scripts have a different file list.
 - Set `LOTL_TUNNEL=1`, `LOTL_DATABASE` (absolute path outside the release),
   `LOTL_GOOGLE_ID` and `LOTL_OWNER_SUB` only in the service environment.
