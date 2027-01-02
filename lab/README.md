@@ -2,6 +2,10 @@
 
 Experimental prototypes maintained separately from the shop and care pages.
 
+## Squad Up lounge loop
+
+[Listen to the lounge arrangement of *Squad Up*](../static/audio/squad-up-lounge-loop.flac). The 72-second instrumental features soft piano, upright bass and brushes. Enable repeat in your player for continuous playback.
+
 ## Embryo color viewer
 
 `embryo/` plays how pigment cells spread over a late axolotl embryo for any genotype.
